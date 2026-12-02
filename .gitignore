@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out/
+build/
+*.tsbuildinfo
+coverage/
+.vscode-test/
+
+# Packaging
+*.vsix
+.vsce/
+vsce-staging/
+staging/
+
+# Workflow scratch and worktrees
+.agents/
+.worktrees/
+
+# Logs and local env
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
