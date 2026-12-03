@@ -49,6 +49,7 @@ export abstract class RelayConnection {
   protected counter = 0;
   protected lastRx = 0;
   protected lobbyWanted = false;
+  private gen = 0;
   private timers = { hello: null as unknown, retry: null as unknown, beat: null as unknown };
 
   constructor(private readonly opts: RelayClientOptions) {
@@ -62,18 +63,23 @@ export abstract class RelayConnection {
 
   async connect(params: ConnectParams): Promise<void> {
     this.stop();
+    const gen = this.gen;
+    const stale = (): boolean => gen !== this.gen || this.params !== params;
     this.params = params;
     this.attempt = 0;
     const checked = validateServerUrl(this.opts.url);
     if (!checked.ok) return this.setState('error', 'invalid_server_url');
     try {
       const stored = await this.opts.identityStore.load();
-      this.identity = isStoredIdentity(stored) ? stored : generateIdentity();
-      if (this.identity !== stored) await this.opts.identityStore.save(this.identity);
+      if (stale()) return;
+      const identity = isStoredIdentity(stored) ? stored : generateIdentity();
+      if (identity !== stored) await this.opts.identityStore.save(identity);
+      if (stale()) return;
+      this.identity = identity;
     } catch {
+      if (stale()) return;
       return this.setState('error', 'connection_lost');
     }
-    if (this.state !== 'disabled' && this.params !== params) return;
     this.open(checked.url, 'connecting');
   }
 
@@ -207,7 +213,9 @@ export abstract class RelayConnection {
     }
   }
 
+  /** Bumps the connect generation so an in-flight connect() never opens a socket afterwards. */
   private stop(): void {
+    this.gen++;
     this.detach();
     this.clearTimer('retry');
     this.lastError = null;
