@@ -24,6 +24,8 @@ const cases = [
   ['net-privacy', 'packages/crew-core/src/a.ts', 'const prompt = 1', null],
   ['gitignore-kiro', '.gitignore', 'node_modules/\n.kiro-cache-not\n'.replace('.kiro-cache-not\n', ''), '.kiro/\n'],
   ['gitignore-kiro', '.gitignore', 'dist/', '/.kiro'],
+  ['gitignore-kiro', '.gitignore', '.agents/\n.kiro/episodes/\n', '.kiro/episodes/\n.kiro/steering/\n'],
+  ['gitignore-kiro', '.gitignore', '/.kiro/episodes/', '.kiro/*'],
 ];
 
 describe('audit rules', () => {
