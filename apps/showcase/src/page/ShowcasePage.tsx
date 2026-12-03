@@ -7,7 +7,7 @@ const FEATURES = [
   ['Kiro Crew', 'Every Kiro window and background crew shows up as a buddy. Running tools stream into their personal message.'],
   ['Nudge on failure', 'A failing test shakes the panel. A Stop drops a summary card with the tools and files touched.'],
   ['Break-time lounge', 'Opt in and chat with other developers while your agent works. The Lounge opens only while Kiro is busy.'],
-  ['Retro, drawn by hand', 'Luna-style SVG art and sounds synthesized in your browser. No Microsoft assets.'],
+  ['Retro, drawn by hand', 'Luna-style SVG art and sounds synthesized in your browser. All art and sound are our own.'],
 ];
 
 export function ShowcasePage({ port }: { port: HostPort }) {
@@ -16,7 +16,7 @@ export function ShowcasePage({ port }: { port: HostPort }) {
       <header className="sc-hero">
         <KiroGhost size={56} />
         <h1>Kiro Live Messenger</h1>
-        <p>Your Kiro agents, as MSN buddies. A 2005 messenger for the 2025 coding workflow.</p>
+        <p>Your Kiro agents as buddies in a messenger inspired by mid-2000s desktop messengers.</p>
         <div className="sc-cta">
           <button type="button" className="sc-btn" onClick={() => port.post({ type: 'net/optIn' })}>
             Join the live lounge
