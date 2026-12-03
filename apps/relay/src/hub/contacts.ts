@@ -22,32 +22,37 @@ function link(ctx: HubContext, a: string, b: string): void {
 }
 
 export function search(ctx: HubContext, u: OnlineUser, conn: Conn, id: string, query: string): void {
-  if (u.guest) return sendError(conn, id, 'guest_forbidden');
   if (!QUERY.test(query)) return sendError(conn, id, 'bad_request');
   const take = u.search.take();
   if (!take.ok) return sendError(conn, id, 'rate_limited', take.retryAfterMs);
   const results = ctx.store
     .searchable(query, MAX_SEARCH_RESULTS * 2)
-    .filter((r) => r.handle !== u.handle && !r.blocked.includes(u.handle))
+    .filter((r) => r.handle !== u.handle && !r.blocked.includes(u.handle) && !u.rec.blocked.includes(r.handle))
     .slice(0, MAX_SEARCH_RESULTS)
     .map((r) => presenceView(ctx, r.handle));
   conn.send({ t: 'search_results', id, results });
 }
 
+/**
+ * Sends a contact request. Blocked senders, repeat requests and requests within 24 h of a
+ * decline are acknowledged silently and never reach the target, so the sender learns nothing.
+ */
 export function contactAdd(ctx: HubContext, u: OnlineUser, conn: Conn, id: string, handle: string): void {
-  if (u.guest) return sendError(conn, id, 'guest_forbidden');
-  const target = recOf(ctx, handle);
-  if (!target || ctx.users.get(handle)?.guest) return sendError(conn, id, 'not_found');
   if (handle === u.handle) return sendError(conn, id, 'bad_request');
+  const target = recOf(ctx, handle);
+  if (!target) return sendError(conn, id, 'not_found');
+  if (u.rec.blocked.includes(handle)) return sendError(conn, id, 'bad_request');
   const take = u.contact.take();
   if (!take.ok) return sendError(conn, id, 'rate_limited', take.retryAfterMs);
   if (u.rec.contacts.includes(handle) || target.blocked.includes(u.handle)) return sendAck(conn, id);
-  if (u.rec.blocked.includes(handle)) return sendError(conn, id, 'bad_request');
   if (u.rec.contacts.length >= MAX_CONTACTS || target.contacts.length >= MAX_CONTACTS) return sendError(conn, id, 'contact_limit');
-  if (target.requestsIn.includes(u.handle) || u.rec.requestsIn.includes(handle)) {
+  if (u.rec.requestsIn.includes(handle)) {
     link(ctx, u.handle, handle);
     return sendAck(conn, id);
   }
+  if (target.requestsIn.includes(u.handle)) return sendAck(conn, id);
+  if (ctx.declined.active(`${u.handle}>${handle}`)) return sendAck(conn, id);
+  if (target.requestsIn.length >= MAX_CONTACTS) return sendAck(conn, id);
   mutate(ctx, handle, (r) => void (r.requestsIn = add(r.requestsIn, u.handle)));
   sendAll(ctx.users.get(handle), { t: 'contact_request', from: u.handle });
   sendAck(conn, id);
@@ -56,6 +61,7 @@ export function contactAdd(ctx: HubContext, u: OnlineUser, conn: Conn, id: strin
 export function contactRespond(ctx: HubContext, u: OnlineUser, conn: Conn, handle: string, accept: boolean): void {
   if (!u.rec.requestsIn.includes(handle)) return sendError(conn, null, 'not_found');
   if (!accept) {
+    ctx.declined.hit(`${handle}>${u.handle}`);
     mutate(ctx, u.handle, (r) => void (r.requestsIn = without(r.requestsIn, handle)));
     return sendContacts(ctx, u.handle);
   }
@@ -74,6 +80,7 @@ export function contactRemove(ctx: HubContext, u: OnlineUser, handle: string): v
   sendContacts(ctx, handle);
 }
 
+/** Blocking drops the contact both ways and any pending request; the blocked user cannot request again. */
 export function block(ctx: HubContext, u: OnlineUser, conn: Conn, handle: string): void {
   if (handle === u.handle) return sendError(conn, null, 'bad_request');
   if (!u.rec.blocked.includes(handle) && u.rec.blocked.length >= MAX_CONTACTS) return sendError(conn, null, 'contact_limit');

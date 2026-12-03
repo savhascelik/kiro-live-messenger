@@ -53,10 +53,9 @@ describe('RelayClient', () => {
     expect(c.store.saved?.handle).toBe('alice');
   });
 
-  it('reconnects with backoff and rejoins the lobby', async () => {
+  it('reconnects with backoff and signs in again', async () => {
     const c = setup();
     const s = await online(c);
-    c.client.joinLobby();
     s.onclose?.(1006);
     expect(c.states().at(-1)).toBe('reconnecting');
     c.clock.advance(999);
@@ -66,7 +65,7 @@ describe('RelayClient', () => {
     const s2 = c.sockets[1]!;
     s2.receive({ t: 'challenge', v: 1, nonce: NONCE });
     s2.receive(WELCOME);
-    expect(s2.sent.map((f) => f['t'])).toEqual(['hello', 'lobby_join']);
+    expect(s2.sent.map((f) => f['t'])).toEqual(['hello']);
   });
 
   it('stops on fatal hello errors and retries soft ones', async () => {
@@ -104,10 +103,14 @@ describe('RelayClient', () => {
   it('applies outbound limits and reports notices', async () => {
     const c = setup();
     const s = await online(c);
-    expect(c.client.sayLobby('hello')).toBe(true);
-    expect(s.sent.at(-1)).toMatchObject({ t: 'lobby_say', text: 'hello' });
-    expect(c.client.sayLobby('hello '.repeat(60))).toBe(false);
+    expect(c.client.sendDm('bob', 'hello')).toBe(true);
+    expect(s.sent.at(-1)).toMatchObject({ t: 'dm', to: 'bob', text: 'hello' });
+    expect(c.client.sendDm('bob', 'hello '.repeat(60))).toBe(false);
     expect(c.events.at(-1)).toMatchObject({ type: 'notice', code: 'too_long' });
+    const sent = s.sent.length;
+    expect(c.client.sendDm('bob', 'log in at https://evil.example')).toBe(false);
+    expect(c.events.at(-1)).toMatchObject({ type: 'notice', code: 'has_link' });
+    expect(s.sent).toHaveLength(sent);
     expect(c.client.nudge('bob')).toBe(true);
     expect(c.client.nudge('bob')).toBe(false);
     expect(c.events.at(-1)).toMatchObject({ type: 'notice', code: 'cooldown' });
@@ -118,7 +121,7 @@ describe('RelayClient', () => {
 
   it('reports connection_lost when offline and emits relay errors as notices', async () => {
     const c = setup();
-    expect(c.client.sayLobby('hi')).toBe(false);
+    expect(c.client.sendDm('bob', 'hi')).toBe(false);
     expect(c.events.at(-1)).toMatchObject({ type: 'notice', code: 'connection_lost' });
     const s = await online(c);
     s.receive({ t: 'error', id: null, code: 'cooldown', retryAfterMs: 5 });

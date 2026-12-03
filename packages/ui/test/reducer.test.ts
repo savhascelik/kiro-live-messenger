@@ -48,44 +48,29 @@ describe('reduceHost', () => {
     expect(s.finishedAt).toBeNull();
   });
 
-  it('caps lobby at 200 and each DM at 100', () => {
+  it('caps each DM conversation at 100', () => {
     let s = fresh();
-    for (let i = 0; i < 230; i++) s = host(s, { type: 'net/message', channel: 'lobby', own: false, msg: msg(`m${i}`, 'a', null) });
-    expect(s.net.lobby.messages).toHaveLength(200);
-    expect(s.net.lobby.messages[199]?.id).toBe('m229');
-    for (let i = 0; i < 120; i++) s = host(s, { type: 'net/message', channel: 'dm', own: false, msg: msg(`d${i}`, 'bob', 'me') });
+    for (let i = 0; i < 120; i++) s = host(s, { type: 'net/message', own: false, msg: msg(`d${i}`, 'bob', 'me') });
     expect(s.net.dms.bob).toHaveLength(100);
   });
 
   it('files DMs under the peer and counts unread unless the chat is open', () => {
-    let s = host(fresh(), { type: 'net/message', channel: 'dm', own: false, msg: msg('1', 'bob', 'me') });
+    let s = host(fresh(), { type: 'net/message', own: false, msg: msg('1', 'bob', 'me') });
     expect(s.net.unread.bob).toBe(1);
-    s = host(s, { type: 'net/message', channel: 'dm', own: true, msg: msg('2', 'me', 'bob') });
+    s = host(s, { type: 'net/message', own: true, msg: msg('2', 'me', 'bob') });
     expect(s.net.dms.bob).toHaveLength(2);
     expect(s.net.unread.bob).toBe(1);
+    s = ui(s, { type: 'tab', tab: 'contacts' });
     s = ui(s, { type: 'openChat', chat: 'bob' });
     expect(s.net.unread.bob).toBeUndefined();
-    s = host(s, { type: 'net/message', channel: 'dm', own: false, msg: msg('3', 'bob', 'me') });
+    s = host(s, { type: 'net/message', own: false, msg: msg('3', 'bob', 'me') });
     expect(s.net.unread.bob).toBeUndefined();
   });
 
-  it('counts lounge unread while another tab is open and clears it on the tab', () => {
-    let s = host(fresh(), { type: 'net/message', channel: 'lobby', own: false, msg: msg('1', 'a', null) });
-    expect(s.net.unread.lounge).toBe(1);
-    s = ui(s, { type: 'tab', tab: 'lounge' });
-    expect(s.net.unread.lounge).toBeUndefined();
-  });
-
-  it('updates presence in contacts and lobby, and tracks lobby members', () => {
+  it('updates contact presence', () => {
     let s = host(fresh(), { type: 'net/contacts', contacts: [user('bob')], requestsIn: [], blocked: [] });
-    s = host(s, { type: 'net/lobby', members: [user('bob')], backlog: [] });
     s = host(s, { type: 'net/presence', user: user('bob', { status: 'busy' }) });
     expect(s.net.contacts[0]?.status).toBe('busy');
-    expect(s.net.lobby.members[0]?.status).toBe('busy');
-    s = host(s, { type: 'net/lobbyMember', user: user('amy'), joined: true });
-    expect(s.net.lobby.members).toHaveLength(2);
-    s = host(s, { type: 'net/lobbyMember', user: user('amy'), joined: false });
-    expect(s.net.lobby.members).toHaveLength(1);
   });
 
   it('turns notices into sentences and handles contact requests and search', () => {

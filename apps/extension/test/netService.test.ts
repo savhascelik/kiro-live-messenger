@@ -10,7 +10,7 @@ function fakeClient() {
   let listener: (e: RelayClientEvent) => void = () => undefined;
   const c = {
     connect: vi.fn(async () => undefined), disconnect: vi.fn(), setStatus: vi.fn(), setPrefs: vi.fn(),
-    joinLobby: vi.fn(), leaveLobby: vi.fn(), sayLobby: vi.fn(() => true), sendDm: vi.fn(() => true),
+    sendDm: vi.fn(() => true),
     nudge: vi.fn(() => true), search: vi.fn(() => true), addContact: vi.fn(() => true),
     respondContact: vi.fn(() => true), removeContact: vi.fn(), block: vi.fn(), unblock: vi.fn(),
     searchQuery: vi.fn(() => 'ne'), on: vi.fn((l: (e: RelayClientEvent) => void) => { listener = l; return () => undefined; }),
@@ -64,14 +64,13 @@ describe('NetService gating', () => {
     expect(noticeCodes(m.posts)).toEqual(['network_disabled', 'invalid_handle']);
   });
 
-  it('connects when enabled with a handle and joins the lounge when online', async () => {
+  it('connects when enabled with a handle', async () => {
     const m = make({ enabled: true, handle: 'neo' });
     await m.svc.init();
     expect(m.createClient).toHaveBeenCalledTimes(1);
     expect(m.fake.raw.connect).toHaveBeenCalledWith({
       handle: 'neo', status: 'online', pm: '', prefs: { searchable: false, allowNudges: false },
     });
-    expect(m.fake.raw.joinLobby).toHaveBeenCalled();
   });
 
   it('disconnects in offline mode and reconnects afterwards', async () => {
@@ -85,18 +84,16 @@ describe('NetService gating', () => {
     expect(m.createClient).toHaveBeenCalledTimes(2);
   });
 
-  it('sets busy and leaves the lounge when the effective status becomes busy', async () => {
+  it('sets busy on the same connection when the effective status becomes busy', async () => {
     const m = make({ enabled: true, handle: 'neo' });
     await m.svc.init();
     m.setEffective('busy');
     m.svc.evaluate();
     expect(m.fake.raw.setStatus).toHaveBeenCalledWith('busy', '');
-    expect(m.fake.raw.leaveLobby).toHaveBeenCalled();
     expect(m.createClient).toHaveBeenCalledTimes(1);
     m.setEffective('online');
     m.svc.evaluate();
     expect(m.fake.raw.setStatus).toHaveBeenLastCalledWith('online', '');
-    expect(m.fake.raw.joinLobby).toHaveBeenCalledTimes(2);
   });
 
   it('claims a handle, connects, and clears it after a fatal hello error', async () => {
@@ -118,7 +115,7 @@ describe('NetService events and actions', () => {
     m.fake.emit({ type: 'state', state: 'connected', handle: 'neo', lastError: null });
     const dm: ServerFrame = { t: 'dm_msg', msg: { id: 'a', from: 'trin', to: 'neo', text: 'hi', at: 1 } };
     m.fake.emit({ type: 'frame', frame: dm });
-    m.fake.emit({ type: 'frame', frame: { t: 'nudge_in', from: 'trin', via: 'contact' } });
+    m.fake.emit({ type: 'frame', frame: { t: 'nudge_in', from: 'trin' } });
     m.fake.emit({ type: 'frame', frame: { t: 'dm_msg', msg: { id: 'b', from: 'neo', to: 'trin', text: 'yo', at: 2 } } });
     expect(m.posts.map((p) => p.type)).toEqual(['net/message', 'net/nudge', 'net/message']);
     expect(m.onUnread).toHaveBeenLastCalledWith(2);
@@ -129,21 +126,21 @@ describe('NetService events and actions', () => {
   it('does not count unread while the view is visible', async () => {
     const m = make({ enabled: true, handle: 'neo', visible: true });
     await m.svc.init();
-    m.fake.emit({ type: 'frame', frame: { t: 'nudge_in', from: 'trin', via: 'lobby' } });
+    m.fake.emit({ type: 'frame', frame: { t: 'nudge_in', from: 'trin' } });
     expect(m.onUnread).not.toHaveBeenCalled();
   });
 
   it('delegates actions to the client and reports when there is none', async () => {
     const m = make({ enabled: true, handle: 'neo' });
     await m.svc.init();
-    m.svc.sayLobby('hi');
+    m.svc.sendDm('trin', 'hi');
     m.svc.nudge('trin');
     m.svc.block('trin');
-    expect(m.fake.raw.sayLobby).toHaveBeenCalledWith('hi');
+    expect(m.fake.raw.sendDm).toHaveBeenCalledWith('trin', 'hi');
     expect(m.fake.raw.nudge).toHaveBeenCalledWith('trin');
     expect(m.fake.raw.block).toHaveBeenCalledWith('trin');
     const off = make({ enabled: false });
-    off.svc.sayLobby('hi');
+    off.svc.sendDm('trin', 'hi');
     expect(noticeCodes(off.posts)).toEqual(['network_disabled']);
   });
 

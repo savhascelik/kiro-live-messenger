@@ -1,12 +1,7 @@
-.klm-lounge,
 .klm-chat {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.klm-room {
-  color: var(--klm-accent);
 }
 
 .klm-chat-head {

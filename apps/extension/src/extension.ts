@@ -9,6 +9,7 @@ import { CrewService } from './crew/crewService';
 import { resolveDemoActive } from './demo';
 import { createHandlers } from './handlers';
 import { createLogger } from './log';
+import { NetAlerts } from './net/alerts';
 import { SecretIdentityStore } from './net/secretIdentityStore';
 import { NetService } from './net/netService';
 import { PanelBridge } from './panel/bridge';
@@ -55,13 +56,15 @@ export function activate(context: vscode.ExtensionContext): void {
   bar.command = 'kiroLiveMessenger.setStatus';
   context.subscriptions.push(bar, channel);
 
+  let initSent = false;
+  /** The first call sends `init` once the real install status is known; later calls send `settings`. */
   const postSettings = (): void => {
     const s = settings();
-    post({
-      type: 'settings',
-      settings: { sound: s.sound, notifyKiroFinished: s.notifyKiroFinished, demoMode: s.demoMode },
-      demoActive: resolveDemoActive(s.demoMode, setup.installStatus()),
-    });
+    const ui = { sound: s.sound, notifyKiroFinished: s.notifyKiroFinished, demoMode: s.demoMode };
+    const demoActive = resolveDemoActive(s.demoMode, setup.installStatus());
+    if (initSent) return post({ type: 'settings', settings: ui, demoActive });
+    initSent = true;
+    post({ type: 'init', version, selfName: `Kiro @ ${workspaceName}`.slice(0, 80), settings: ui, demoActive });
   };
 
   const status: StatusService = new StatusService({
@@ -117,6 +120,15 @@ export function activate(context: vscode.ExtensionContext): void {
       provider.setBadge(n);
     },
     onState: () => status.publish(),
+    alerts: new NetAlerts({
+      panelVisible: () => provider.visible,
+      windowFocused: () => vscode.window.state.focused,
+      allowNudges: () => settings().network.allowNudges,
+      showInfo: (message, action) => vscode.window.showInformationMessage(message, action),
+      focusPanel: () => vscode.commands.executeCommand(`${VIEW_ID}.focus`),
+      post,
+      setTimeout: (fn, ms) => setTimeout(fn, ms),
+    }),
     log,
   });
   net = netService;
@@ -191,18 +203,13 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   });
 
-  const s = settings();
-  post({
-    type: 'init',
-    version,
-    selfName: `Kiro @ ${workspaceName}`.slice(0, 80),
-    settings: { sound: s.sound, notifyKiroFinished: s.notifyKiroFinished, demoMode: s.demoMode },
-    demoActive: resolveDemoActive(s.demoMode, 'missing'),
-  });
   post({ type: 'setup', setup: setup.state() });
   status.publish();
   crewService.start();
-  void setup.init().catch(() => log.error('activate_failed', { service: 'setup' }));
+  void setup.init().catch(() => {
+    log.error('activate_failed', { service: 'setup' });
+    if (!initSent) postSettings();
+  });
   void netService.init().catch(() => log.error('activate_failed', { service: 'net' }));
 }
 

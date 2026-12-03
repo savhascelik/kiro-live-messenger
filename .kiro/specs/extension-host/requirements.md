@@ -35,7 +35,7 @@
 18. WHILE `network.enabled` is false, THE extension SHALL NOT create a relay client, open a socket or resolve any host.
 19. WHEN the webview posts `net/optIn` or Go Online runs, THE extension SHALL show a modal consent naming the server URL and the exact data sent, and SHALL enable the network setting only when the user accepts.
 20. THE extension SHALL connect when the network is enabled, a handle is claimed and the effective status is not `offline`, SHALL disconnect otherwise, and SHALL send only the effective status, user-typed personal message, prefs and user actions to the client.
-21. WHEN the effective status becomes `online`, THE extension SHALL set status online and join the Lounge; WHEN it becomes `busy`, it SHALL set status busy and leave the Lounge.
+21. WHEN the effective status becomes `online` or `busy`, THE extension SHALL send that status on the existing connection.
 22. THE extension SHALL store the Ed25519 identity only in `SecretStorage` under `kiroLiveMessenger.identity.v1`, and Reset Identity SHALL delete it after a modal confirmation.
 23. WHEN a DM or Nudge arrives while the view is hidden, THE extension SHALL increase the view badge and status bar unread count and reset them when the view becomes visible.
 
@@ -49,7 +49,7 @@
 
 1. `buildHtml` output contains the exact CSP string with the given `cspSource` and nonce, one `<script type="module" nonce=...>`, and no URL other than the given script and style URIs.
 2. Router tests: every `WebviewToHost` variant reaches the right service method; an invalid message reaches nothing.
-3. Net gating tests with a fake client: no client is constructed while `network.enabled` is false; enabling plus a handle connects; mode `offline` disconnects; effective `busy` sends status busy and leaves the Lounge.
+3. Net gating tests with a fake client: no client is constructed while `network.enabled` is false; enabling plus a handle connects; mode `offline` disconnects; effective `busy` sends status busy on the same connection.
 4. Setup tests with a fake installer: untrusted or missing Node never calls `installHook`; trusted with Node 22 calls it once.
 5. Status notification tests: `allFinished` in Auto with the setting on notifies when focused; in Busy mode it does not.
 6. `npm run build -w apps/extension` produces `dist/extension.cjs`, `dist/recorder.mjs`, `dist/webview/webview.js`, `dist/webview/webview.css`, and fails with `missing build input` when the ui or crew-core bundle is missing.

@@ -27,7 +27,7 @@ packages/crew-core   @kiro-live-messenger/crew-core   recorder, hook installer, 
 packages/net-client  @kiro-live-messenger/net-client  Extension Host relay client and Ed25519 identity
 packages/ui          @kiro-live-messenger/ui          React messenger UI, SVG, Web Audio, demo, webview bundle
 apps/relay           @kiro-live-messenger/relay       WebSocket relay + static showcase server, Dockerfile
-apps/showcase        @kiro-live-messenger/showcase    web showcase (Kiro simulation + browser lobby)
+apps/showcase        @kiro-live-messenger/showcase    web showcase (Kiro simulation + browser contacts client)
 apps/extension       @kiro-live-messenger/extension   VS Code/Kiro extension host
 scripts/audit        repo audits (line limit, privacy, CSP, BOM)
 scripts/hooks        project Kiro hook scripts

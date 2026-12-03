@@ -1,7 +1,7 @@
 {
   "name": "@kiro-live-messenger/extension",
   "displayName": "Kiro Live Messenger",
-  "description": "A 2005 messenger in your Kiro side panel: your Kiro windows and workflow agents as buddies, plus an opt-in global lounge.",
+  "description": "A 2005 messenger in your Kiro side panel: your Kiro windows and workflow agents as buddies, plus opt-in private 1:1 contacts.",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -114,7 +114,7 @@
         "kiroLiveMessenger.network.enabled": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "Connect to the relay for the global lounge. Off by default. When on, only your @handle, public key, status, personal message and the chat text you type are sent. Code, prompts, file names and paths never leave your machine.",
+          "markdownDescription": "Connect to the relay for private 1:1 contacts. Off by default. When on, only your @handle, public key, status, personal message and the chat text you type to accepted contacts are sent. Code, prompts, file names and paths never leave your machine.",
           "scope": "application"
         },
         "kiroLiveMessenger.network.serverUrl": {

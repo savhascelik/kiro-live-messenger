@@ -15,7 +15,7 @@ import type { ConsentDeps } from './consent';
 
 export type RelayClientLike = Pick<
   RelayClient,
-  | 'connect' | 'disconnect' | 'on' | 'setStatus' | 'setPrefs' | 'joinLobby' | 'leaveLobby' | 'sayLobby' | 'sendDm'
+  | 'connect' | 'disconnect' | 'on' | 'setStatus' | 'setPrefs' | 'sendDm'
   | 'nudge' | 'search' | 'addContact' | 'respondContact' | 'removeContact' | 'block' | 'unblock' | 'searchQuery'
 >;
 
@@ -34,6 +34,8 @@ export interface NetDeps {
   viewVisible(): boolean;
   onUnread(count: number): void;
   onState(): void;
+  /** Optional IDE alerts; returns true when it delivers the webview messages itself. */
+  alerts?: { onFrame(frame: ServerFrame, self: string | null, msgs: HostToWebview[]): boolean };
   log: Logger;
 }
 
@@ -71,7 +73,6 @@ export class NetService {
       enabled: s.network.enabled,
       connection: this.connection,
       handle: this.handle ?? this.pending,
-      guest: false,
       searchable: s.network.searchable,
       allowNudges: s.network.allowNudges,
       personalMessage: this.personalMessage(),
@@ -96,8 +97,6 @@ export class NetService {
       this.liveKey = liveKey;
       this.client.setStatus(effective, this.personalMessage());
       this.client.setPrefs(prefs);
-      if (effective === 'online') this.client.joinLobby();
-      else this.client.leaveLobby();
       return;
     }
     this.drop();
@@ -115,7 +114,6 @@ export class NetService {
     this.client = client;
     this.unsubscribe = client.on((e) => this.onEvent(e));
     void client.connect({ handle, status: effective, pm: this.personalMessage(), prefs });
-    if (effective === 'online') client.joinLobby();
   }
 
   async claimHandle(raw: string): Promise<void> {
@@ -157,9 +155,6 @@ export class NetService {
     this.deps.onState();
   }
 
-  lobbyJoin(): void { this.use((c) => c.joinLobby()); }
-  lobbyLeave(): void { this.use((c) => c.leaveLobby()); }
-  sayLobby(text: string): void { this.use((c) => c.sayLobby(text)); }
   sendDm(to: string, text: string): void { this.use((c) => c.sendDm(to, text)); }
   nudge(to: string): void { this.use((c) => c.nudge(to)); }
   search(query: string): void { this.use((c) => c.search(query)); }
@@ -225,10 +220,10 @@ export class NetService {
 
   private onFrame(frame: ServerFrame): void {
     const client = this.client;
-    for (const msg of serverFrameToWebview(frame, { selfHandle: this.handle, searchQuery: (id) => client?.searchQuery(id) ?? '' })) {
-      this.deps.post(msg);
-    }
-    const incoming = frame.t === 'nudge_in' || (frame.t === 'dm_msg' && frame.msg.from !== this.handle);
+    const msgs = serverFrameToWebview(frame, { selfHandle: this.handle, searchQuery: (id) => client?.searchQuery(id) ?? '' });
+    if (!this.deps.alerts?.onFrame(frame, this.handle, msgs)) for (const msg of msgs) this.deps.post(msg);
+    const incoming =
+      frame.t === 'nudge_in' || frame.t === 'contact_request' || (frame.t === 'dm_msg' && frame.msg.from !== this.handle);
     if (incoming && !this.deps.viewVisible()) {
       this.unread++;
       this.deps.onUnread(this.unread);

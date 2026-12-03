@@ -10,7 +10,6 @@ export function StatusStrip() {
   const running = state.crew.activity.runningCount;
   const auto = state.status?.mode === 'auto';
   const demo = state.demoActive;
-  const canToggle = state.surface === 'webview';
   return (
     <div className="klm-strip" role="contentinfo">
       <StatusOrb status={effective} size={10} />
@@ -24,11 +23,10 @@ export function StatusStrip() {
         type="button"
         className={`klm-strip-mode${demo ? ' is-demo' : ' is-live'}`}
         aria-pressed={!demo}
-        disabled={!canToggle}
-        title={canToggle ? (demo ? 'Switch to the live hook stream' : 'Switch to Demo Mode') : 'The browser showcase always runs the demo'}
+        title={demo ? 'Leave the demo and show live data only' : 'Show the simulated Kiro Crew'}
         onClick={() => post({ type: 'settings/setDemo', value: demo ? 'off' : 'on' })}
       >
-        {demo ? 'Demo' : 'Live Hook'}
+        {demo ? 'Demo' : state.surface === 'showcase' ? 'Live' : 'Live Hook'}
       </button>
     </div>
   );

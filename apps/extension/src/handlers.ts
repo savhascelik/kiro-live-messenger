@@ -27,12 +27,9 @@ export function createHandlers(d: HandlerDeps): Handlers {
     status: { setMode: (mode) => run(d.status.setMode(mode)) },
     net: {
       optIn: () => run(n.optIn()),
-      lobbyJoin: () => n.lobbyJoin(),
-      lobbyLeave: () => n.lobbyLeave(),
       claimHandle: (handle) => run(n.claimHandle(handle)),
       setPrefs: (searchable, allowNudges) => run(n.setPrefs(searchable, allowNudges)),
       setPersonalMessage: (text) => n.setPersonalMessage(text),
-      sayLobby: (text) => n.sayLobby(text),
       sendDm: (to, text) => n.sendDm(to, text),
       nudge: (to) => n.nudge(to),
       search: (query) => n.search(query),

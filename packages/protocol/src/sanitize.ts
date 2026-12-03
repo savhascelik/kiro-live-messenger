@@ -1,7 +1,8 @@
 import { GUEST_PREFIX, HANDLE_PATTERN, MAX_CHAT_CHARS, MAX_CHAT_LINES, MAX_PERSONAL_MESSAGE_CHARS, RESERVED_HANDLES } from './limits';
+import { containsLink } from './links';
 import { redactPaths, redactSecrets } from './redact';
 
-export type SanitizeFail = 'empty' | 'too_long' | 'looks_like_code';
+export type SanitizeFail = 'empty' | 'too_long' | 'looks_like_code' | 'has_link';
 export type SanitizeResult = { ok: true; text: string } | { ok: false; reason: SanitizeFail };
 
 const STRIP = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
@@ -30,6 +31,8 @@ function clean(input: string, singleLine: boolean): string {
 
 function finish(text: string, maxChars: number, maxLines: number, emptyOk: boolean): SanitizeResult {
   if (text === '') return emptyOk ? { ok: true, text } : { ok: false, reason: 'empty' };
+  if (containsLink(text)) return { ok: false, reason: 'has_link' };
+  if (containsLink(text)) return { ok: false, reason: 'has_link' };
   if (looksLikeCode(text)) return { ok: false, reason: 'looks_like_code' };
   const safe = redactPaths(redactSecrets(text));
   if (safe.split('\n').length > maxLines || codePointLength(safe) > maxChars) return { ok: false, reason: 'too_long' };

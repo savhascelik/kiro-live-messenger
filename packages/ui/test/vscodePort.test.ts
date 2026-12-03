@@ -30,7 +30,7 @@ describe('createVsCodePort', () => {
     const { port, api } = setup();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     port.post({ type: 'ready' });
-    port.post({ type: 'net/sendLobby', text: 5 } as never);
+    port.post({ type: 'net/sendDm', to: 'bob', text: 5 } as never);
     expect(api.postMessage).toHaveBeenCalledTimes(1);
     expect(api.postMessage).toHaveBeenCalledWith({ type: 'ready' });
     warn.mockRestore();

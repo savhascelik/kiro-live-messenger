@@ -20,7 +20,6 @@ The relay is one Node process: `node:http` serves the static showcase and `/heal
 | `auth.ts` | `verifyKeyHello(frame, nonce)` |
 | `hub/hub.ts` | identity registry, dispatch by frame type |
 | `hub/presence.ts` | presence view and fan-out |
-| `hub/lobby.ts` | join, leave, say, backlog |
 | `hub/direct.ts` | DMs |
 | `hub/nudge.ts` | Nudge rules |
 | `hub/contacts.ts` | add, respond, remove, block, unblock, search |
@@ -62,9 +61,9 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 
 Key hello: `normalizeHandle(frame.auth.handle)` must equal the given handle (`handle_invalid`), `isReservedHandle` (`handle_reserved`), signature check with `crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: publicKey }, format: 'jwk' })` and `crypto.verify(null, Buffer.from(authMessage(nonce, handle)), key, Buffer.from(signature, 'base64url'))` in try/catch (`bad_signature`). Then the store: key bound to a different handle → `key_has_other_handle`; handle bound to a different key → `handle_taken`; unknown → create `UserRecord` with the hello prefs. Hello prefs update `searchable`/`allowNudges` on every login (the extension settings are the source of truth). More than `MAX_CONNECTIONS_PER_IDENTITY` → `too_many_connections`. `hello_error` is followed by close code 4000.
 
-Guest hello: handle `guest_` + 4 chars of `[a-z0-9]` from `crypto.randomInt`, retried until unused among online identities; `searchable` forced false; `allowNudges` from prefs.
+Every hello is key-signed; there are no guest identities. See `.kiro/specs/private-contacts/` (supersedes the public Lounge).
 
-Online identity state (memory): `connections`, `status`, `pm` (re-sanitized with `sanitizePersonalMessage`; on failure stored as `''`), `guest`, `inLobby` (true if any of its connections joined), `chatBucket`, `searchBucket`, `contactBucket`, session-only `blocked` for guests. A global `CooldownMap(NUDGE_COOLDOWN_MS)` keyed `from>to`.
+Online identity state (memory): `connections`, `status`, `pm` (re-sanitized with `sanitizePersonalMessage`; on failure stored as `''`), and token buckets for chat, search and contact requests. Messages are never stored.
 
 ## Store
 
@@ -81,20 +80,18 @@ interface Store { byHandle(h): UserRecord | undefined; byKey(k): UserRecord | un
 
 Recipients are always computed from server state. "Blocked either way" means `a.blocked` has `b` or `b.blocked` has `a`.
 
-- `status`/`prefs`: update state, broadcast `presence` to online mutual contacts and, when `inLobby`, to lobby members.
-- `lobby_join`: more than `MAX_LOBBY_MEMBERS` gives `error rate_limited` with `retryAfterMs` 60000. Send `lobby_state` (members' presence, backlog minus senders blocked either way), broadcast `lobby_member joined: true` once per identity. `lobby_leave` and the last lobby connection closing broadcast `joined: false`.
-- `lobby_say`: `not_in_lobby`, chat bucket (`rate_limited`), sanitize (reason as code). Message `{ id: 'm_' + 12 random base64url chars, from, to: null, text: sanitized, at: Date.now() }`, push to backlog (max 30), send `lobby_msg` to every lobby connection not blocked either way (including the sender's own connections), `ack`.
-- `dm`: guest sender or target → `guest_forbidden`; unknown target `not_found`; not mutual contacts `not_contact`; chat bucket; sanitize; blocked either way → `ack` and drop; target offline → `offline`; else `dm_msg` to all target connections and all sender connections, `ack`.
-- `nudge`: self → `bad_request`; target not online `offline`; neither mutual contacts nor both `inLobby` → `not_contact`; blocked either way or target `allowNudges` false → `nudges_disabled`; target busy → `busy`; cooldown → `cooldown` + `retryAfterMs`; else `nudge_in { from, via }` to all target connections, `ack`.
-- `search`: guest → `guest_forbidden`; query must match `^[a-z0-9_]{2,20}$` (`bad_request`); search bucket; results via `store.searchable(prefix, 20)` minus self and users who blocked the searcher, with live presence (`offline` when not connected).
-- `contact_add`: guests forbidden; unknown `not_found`; self `bad_request`; contact bucket; already contacts → `ack`; blocked by target → `ack` (silent); our handle already in target's requests or target in ours → make mutual, send `contacts` to both; contact count at 200 → `contact_limit`; else add to target `requestsIn` (dedupe), send `contact_request` to target, `ack`.
+- `status`/`prefs`: update state, broadcast `presence` to online mutual contacts.
+- `dm`: self `bad_request`; unknown target `not_found`; blocked either way → `ack` and drop; not mutual contacts `not_contact`; chat bucket; sanitize (links → `has_link`); target offline → `offline`; else `dm_msg` to both sides and `ack`.
+- `nudge`: self → `bad_request`; unknown `not_found`; blocked either way → `nudges_disabled`; not mutual contacts → `not_contact`; target not online `offline`; target `allowNudges` false → `nudges_disabled`; target busy `busy`; cooldown per sender and target.
+- `search`: query must match `^[a-z0-9_]{2,20}$` (`bad_request`); search bucket; results via `store.searchable(prefix, 20)` minus self and users blocked either way.
+- `contact_add`: self `bad_request`; unknown `not_found`; contact bucket (5 burst, 1 per 12 min); already contacts, blocked by target, already pending, or declined by the target in the last 24 h → silent `ack`; target already requested us → make mutual; contact count at 200 → `contact_limit`; else add to target `requestsIn`, send `contact_request` once, `ack`.
 - `contact_respond`: handle must be in own `requestsIn` (`not_found`); remove it; on accept add both ways (limit check), send `contacts` to both and `presence` of each to the other.
 - `contact_remove`: remove both ways, send `contacts` to both. `block`: add (max 200), remove contacts and requests both ways, send `contacts` to both. `unblock`: remove, send `contacts` to self.
-- Identity's last connection closes: broadcast `presence` with `offline`, lobby leave.
+- Identity's last connection closes: broadcast `presence` with `offline` to online mutual contacts.
 
 ## Logging
 
-`log(level, event, fields)` writes `{"t":<ms>,"lvl":"info","ev":"conn_open","ip":"<hash>","n":<count>}` to stdout. Events: `listening` (port), `conn_open`, `conn_close` (code), `hello_ok` (guest bool), `hello_error` (code), `bad_frame`, `rate_close`, `slow_consumer`, `store_corrupt`, `store_write_failed`, `uncaught`. Never text, personal messages, handles of DM partners, or raw IPs. `uncaughtException` logs `uncaught` at error, then exits 1 (Docker restart policy brings it back); `unhandledRejection` logs and continues.
+`log(level, event, fields)` writes `{"t":<ms>,"lvl":"info","ev":"conn_open","ip":"<hash>","n":<count>}` to stdout. Events: `listening` (port), `conn_open`, `conn_close` (code), `hello_ok` (web bool), `hello_error` (code), `bad_frame`, `rate_close`, `slow_consumer`, `store_corrupt`, `store_write_failed`, `uncaught`. Never text, personal messages, handles of DM partners, or raw IPs. `uncaughtException` logs `uncaught` at error, then exits 1 (Docker restart policy brings it back); `unhandledRejection` logs and continues.
 
 ## Build and Docker
 
@@ -155,15 +152,14 @@ class RelayClient {
   on(listener: (e: RelayClientEvent) => void): () => void;
   connect(params: ConnectParams): Promise<void>; disconnect(): void;
   setStatus(status: PresenceStatus, pm: string): void; setPrefs(p): void;
-  joinLobby(): void; leaveLobby(): void;
-  sayLobby(text: string): boolean; sendDm(to: string, text: string): boolean; nudge(to: string): boolean;
+  sendDm(to: string, text: string): boolean; nudge(to: string): boolean;
   search(query: string): boolean; addContact(h): boolean; respondContact(h, accept): boolean;
   removeContact(h): void; block(h): void; unblock(h): void;
   searchQuery(id: string): string;   // for serverFrameToWebview
 }
 ```
 
-`connect`: `validateServerUrl` (else state `error`, `invalid_server_url`, no socket); load identity or generate and save one; state `connecting`; open the socket. On `challenge` sign and send `hello` (`client: 'extension'`). On `welcome`: state `connected`, reset attempts, save the handle into the store, re-send `lobby_join` if wanted, emit the frame. On `hello_error`: the fatal codes of requirement 22 set state `error` and stop; `too_many_connections` retries after 60 s; `hello_timeout` retries with backoff. Unexpected close or 10 s without a challenge: state `reconnecting`, timer `backoffDelay(attempt++)`. `disconnect()` cancels timers, closes with 1000 and sets `disabled`. Methods returning `boolean` emit a `notice` and return false when `OutboundGuard` refuses or when not connected (`connection_lost`). Each sent frame gets an id `c<counter base36>`; `error` frames are emitted as notices; server frames are parsed with `parseServerFrame`, invalid ones are dropped silently.
+`connect`: `validateServerUrl` (else state `error`, `invalid_server_url`, no socket); load identity or generate and save one; state `connecting`; open the socket. On `challenge` sign and send `hello` (`client: 'extension'`). On `welcome`: state `connected`, reset attempts, save the handle into the store, emit the frame. On `hello_error`: the fatal codes of requirement 22 set state `error` and stop; `too_many_connections` retries after 60 s; `hello_timeout` retries with backoff. Unexpected close or 10 s without a challenge: state `reconnecting`, timer `backoffDelay(attempt++)`. `disconnect()` cancels timers, closes with 1000 and sets `disabled`. Methods returning `boolean` emit a `notice` and return false when `OutboundGuard` refuses or when not connected (`connection_lost`). Each sent frame gets an id `c<counter base36>`; `error` frames are emitted as notices; server frames are parsed with `parseServerFrame`, invalid ones are dropped silently.
 
 ## Error handling summary
 
@@ -187,4 +183,4 @@ class RelayClient {
 
 ## Testing
 
-Unit: `config.test.ts`, `static.test.ts` (traversal cases), `auth.test.ts` (real keys from net-client), hub rule tests with fake connections (`lobby.test.ts`, `direct.test.ts`, `nudge.test.ts`, `contacts.test.ts`), `fileStore.test.ts` (temp dir, corrupt file). Integration (`apps/relay/test/e2e/*.test.ts`): `startRelay({ port: 0, host: '127.0.0.1', dataDir: tmp, showcaseDir: fixture })`, clients from `@kiro-live-messenger/net-client` with a memory `IdentityStore`, plus raw `ws` clients for malformed input and origin checks. net-client unit tests: `identity.test.ts`, `backoff.test.ts`, `outbound.test.ts`, `url.test.ts`, `client.test.ts` with a fake `SocketLike` and fake timers.
+Unit: `config.test.ts`, `static.test.ts` (traversal cases), `auth.test.ts` (net-client keys and a browser WebCrypto key), `hub.test.ts` and `hub-safety.test.ts` with fake connections. E2E: `e2e/contacts.test.ts` (1:1 chat between a browser-style client and a contact, server-side refusal of long, code, link and rate limited text, nothing written to disk), `e2e/http.test.ts`, `e2e/identity.test.ts`.

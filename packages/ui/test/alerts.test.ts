@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { HostToWebview } from '@kiro-live-messenger/protocol';
 import { signInTriggered } from '../src/app/useSignIn';
-import { buildLoungeScript } from '../src/demo/lounge';
 import { effectsFor } from '../src/state/effects';
 import { reducer } from '../src/state/reducer';
+import { reduceUi } from '../src/state/reduceUi';
 import { initialState } from '../src/state/types';
 import type { UiState } from '../src/state/types';
 import { ORBIT, drawOrder, orbitFrame } from '../src/svg/orbit';
-import { status, user } from './helpers';
+import { msg, status, user } from './helpers';
 
 const host = (s: UiState, m: HostToWebview): UiState => reducer(s, { kind: 'host', msg: m, at: 1000 });
 const init = (demoActive: boolean): HostToWebview => ({
@@ -39,15 +39,43 @@ describe('system alerts', () => {
     expect(host(s, { type: 'status', status: status() }).toasts).toHaveLength(1);
   });
 
-  it('announces a lounge arrival once, never yourself', () => {
-    let s = host(initialState('webview'), { type: 'status', status: status() });
-    const join: HostToWebview = { type: 'net/lobbyMember', user: user('rae'), joined: true };
-    expect(effectsFor(join, s, -Infinity, 0)).toEqual([{ sound: 'signIn' }]);
-    s = host(s, join);
-    expect(kinds(s).at(-1)).toBe('joined:@rae');
-    expect(effectsFor(join, s, -Infinity, 0)).toEqual([]);
-    const self = host(s, { type: 'net/lobbyMember', user: user('me'), joined: true });
-    expect(self.toasts).toHaveLength(s.toasts.length);
+  it('alerts on a 1:1 message, a request and a contact coming online, each opening that contact', () => {
+    let s = host(initialState('webview'), { type: 'net/contacts', contacts: [user('bob', { status: 'offline' })], requestsIn: [], blocked: [] });
+    const dm: HostToWebview = { type: 'net/message', own: false, msg: msg('1', 'bob', 'me', 'lunch?') };
+    expect(effectsFor(dm, s, -Infinity, 0)).toEqual([{ sound: 'message' }]);
+    s = host(s, dm);
+    expect(s.toasts.at(-1)).toMatchObject({ kind: 'message', name: '@bob', text: 'lunch?', open: { handle: 'bob', view: 'chat' } });
+    const req: HostToWebview = { type: 'net/contactRequest', from: 'amy' };
+    expect(effectsFor(req, s, -Infinity, 0)).toEqual([{ sound: 'message' }]);
+    s = host(s, req);
+    expect(s.toasts.at(-1)).toMatchObject({ kind: 'request', open: { handle: 'amy', view: 'request' } });
+    expect(effectsFor(req, s, -Infinity, 0)).toEqual([]);
+    s = host(s, { type: 'net/presence', user: user('bob') });
+    expect(s.toasts.at(-1)).toMatchObject({ kind: 'online', name: '@bob', text: 'has just come online' });
+    expect(host(s, { type: 'net/presence', user: user('bob', { status: 'busy' }) }).toasts).toHaveLength(s.toasts.length);
+  });
+
+  it('stays quiet for own messages and for the chat that is already open', () => {
+    let s = reduceUi(initialState('webview'), { type: 'openContact', handle: 'bob', view: 'chat' });
+    expect(s.view).toMatchObject({ tab: 'contacts', chat: 'bob' });
+    s = host(s, { type: 'net/message', own: false, msg: msg('1', 'bob', 'me') });
+    s = host(s, { type: 'net/message', own: true, msg: msg('2', 'me', 'bob') });
+    expect(s.toasts).toHaveLength(0);
+    expect(s.net.unread.bob).toBeUndefined();
+  });
+
+  it('opens a request from the host and counts requests in the badge', () => {
+    let s = host(initialState('webview'), { type: 'net/contacts', contacts: [], requestsIn: ['amy'], blocked: [] });
+    s = host(s, { type: 'ui/openContact', handle: 'amy', view: 'request' });
+    expect(s.view).toMatchObject({ tab: 'contacts', chat: null, highlight: 'amy' });
+  });
+
+  it('wipes every demo trace when demo turns off', () => {
+    let s = host(initialState('webview'), init(true));
+    s = host(s, { type: 'crew/event', event: { kind: 'allFinished', at: 5 } });
+    expect(s.toasts.length).toBeGreaterThan(0);
+    s = host(s, { type: 'settings', settings: s.settings, demoActive: false });
+    expect(s).toMatchObject({ demoActive: false, toasts: [], summaries: [], finishedAt: null, crew: { buddies: [] } });
   });
 
   it('adds a finished card when every Kiro session is done', () => {
@@ -55,10 +83,6 @@ describe('system alerts', () => {
     expect(s.toasts[0]).toMatchObject({ kind: 'finished', text: 'has finished its work' });
   });
 
-  it('demo lounge has a guest who joins and leaves each loop', () => {
-    const joins = buildLoungeScript(0, 1).filter((st) => st.msg.type === 'net/lobbyMember');
-    expect(joins.map((st) => st.msg.type === 'net/lobbyMember' && st.msg.joined)).toEqual([true, false]);
-  });
 });
 
 describe('sign-in triggers', () => {

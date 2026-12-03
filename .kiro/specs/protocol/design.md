@@ -35,8 +35,6 @@ export const PROTOCOL_VERSION = 1;
 export const STREAM_VERSION = 1;
 export const RELAY_URL = 'wss://livemessenger.flownie.com/ws';
 export const AUTH_CONTEXT = 'klm-auth-v1';
-export const LOBBY_ROOM_ID = 'waiting-on-kiro';
-export const LOBBY_ROOM_NAME = 'Waiting on Kiro Lounge';
 export const MAX_CHAT_CHARS = 280;              // code points, after sanitizing
 export const MAX_CHAT_LINES = 6;
 export const MAX_RAW_TEXT_CHARS = 1120;         // guard cap before sanitizing (4 x 280 UTF-16 units)
@@ -46,7 +44,7 @@ export const MAX_FRAME_BYTES = 4096;               // client to relay
 export const MAX_SERVER_FRAME_BYTES = 262144;      // relay to client
 export const HANDLE_PATTERN = /^[a-z0-9_]{3,20}$/;
 export const RESERVED_HANDLES = ['admin','administrator','kiro','system','support','root','mod','moderator','flownie','relay','server','official','staff','null','undefined'];
-export const GUEST_PREFIX = 'guest';            // claimed handles may not start with it; guests are guest_xxxx
+export const GUEST_PREFIX = 'guest';            // claimed handles may not start with it
 export const CHAT_RATE = { capacity: 5, refillMs: 2000 };
 export const FRAME_RATE = { capacity: 20, refillMs: 500 };
 export const SEARCH_RATE = { capacity: 5, refillMs: 6000 };
@@ -60,8 +58,7 @@ export const IDLE_TIMEOUT_MS = 70000;
 export const MAX_CONNECTIONS_PER_IP = 8;
 export const MAX_CONNECTIONS_PER_IDENTITY = 4;
 export const MAX_CONTACTS = 200;
-export const MAX_LOBBY_MEMBERS = 500;
-export const LOBBY_BACKLOG = 30;
+export const CONTACT_REQUEST_RESEND_MS = 86400000; // a declined sender stays quiet for 24 h
 export const MAX_SEARCH_RESULTS = 20;
 export const MAX_BAD_FRAMES = 3;
 ```
@@ -127,7 +124,7 @@ export type EffectiveStatus = 'online' | 'busy' | 'offline';
 export type PresenceStatus = 'online' | 'busy';
 export type ConnectionState = 'disabled' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 export interface NetworkState {
-  enabled: boolean; connection: ConnectionState; handle: string | null; guest: boolean;
+  enabled: boolean; connection: ConnectionState; handle: string | null;
   searchable: boolean; allowNudges: boolean; personalMessage: string; lastError: NoticeCode | null;
 }
 export interface StatusState { mode: StatusMode; effective: EffectiveStatus; anyRunning: boolean; network: NetworkState }
@@ -136,19 +133,18 @@ export interface StatusState { mode: StatusMode; effective: EffectiveStatus; any
 ## relay.ts
 
 ```ts
-export interface UserPresence { handle: string; status: 'online' | 'busy' | 'offline'; pm: string; guest: boolean; allowNudges: boolean }
-export interface ChatMsg { id: string; from: string; to: string | null; text: string; at: number } // to null = lobby
+export interface UserPresence { handle: string; status: 'online' | 'busy' | 'offline'; pm: string; allowNudges: boolean }
+export interface ChatMsg { id: string; from: string; to: string; text: string; at: number } // always 1:1
 export type HelloErrorCode = 'bad_version' | 'bad_signature' | 'handle_invalid' | 'handle_reserved' | 'handle_taken'
   | 'key_has_other_handle' | 'too_many_connections' | 'hello_timeout';
 export type RelayErrorCode = 'bad_request' | 'rate_limited' | 'cooldown' | 'empty' | 'too_long' | 'looks_like_code'
-  | 'not_found' | 'offline' | 'busy' | 'nudges_disabled' | 'not_contact' | 'not_in_lobby' | 'guest_forbidden' | 'contact_limit';
+  | 'has_link' | 'not_found' | 'offline' | 'busy' | 'nudges_disabled' | 'not_contact' | 'contact_limit';
 export type ClientFrame =
-  | { t: 'hello'; v: 1; client: 'extension' | 'web'; auth: { kind: 'key'; handle: string; publicKey: string; signature: string } | { kind: 'guest' };
+  | { t: 'hello'; v: 1; client: 'extension' | 'web'; auth: { kind: 'key'; handle: string; publicKey: string; signature: string };
       status: PresenceStatus; pm: string; prefs: { searchable: boolean; allowNudges: boolean } }
   | { t: 'status'; status: PresenceStatus; pm: string }
   | { t: 'prefs'; searchable: boolean; allowNudges: boolean }
-  | { t: 'lobby_join' } | { t: 'lobby_leave' } | { t: 'ping' }
-  | { t: 'lobby_say'; id: string; text: string }
+  | { t: 'ping' }
   | { t: 'dm'; id: string; to: string; text: string }
   | { t: 'nudge'; id: string; to: string }
   | { t: 'search'; id: string; query: string }               // 2..20 chars of [a-z0-9_]
@@ -157,15 +153,13 @@ export type ClientFrame =
   | { t: 'contact_remove'; handle: string } | { t: 'block'; handle: string } | { t: 'unblock'; handle: string };
 export type ServerFrame =
   | { t: 'challenge'; v: 1; nonce: string }                   // base64url of 32 random bytes
-  | { t: 'welcome'; handle: string; guest: boolean; serverTime: number; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
+  | { t: 'welcome'; handle: string; serverTime: number; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
   | { t: 'hello_error'; code: HelloErrorCode }
   | { t: 'presence'; user: UserPresence }
   | { t: 'contacts'; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
   | { t: 'contact_request'; from: string }
-  | { t: 'lobby_state'; members: UserPresence[]; backlog: ChatMsg[] }
-  | { t: 'lobby_member'; user: UserPresence; joined: boolean }
-  | { t: 'lobby_msg'; msg: ChatMsg } | { t: 'dm_msg'; msg: ChatMsg }
-  | { t: 'nudge_in'; from: string; via: 'lobby' | 'contact' }
+  | { t: 'dm_msg'; msg: ChatMsg }
+  | { t: 'nudge_in'; from: string }
   | { t: 'search_results'; id: string; results: UserPresence[] }
   | { t: 'ack'; id: string }
   | { t: 'error'; id: string | null; code: RelayErrorCode; retryAfterMs: number | null }
@@ -196,21 +190,20 @@ export type HostToWebview =
   | { type: 'status'; status: StatusState }
   | { type: 'net/contacts'; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
   | { type: 'net/presence'; user: UserPresence }
-  | { type: 'net/lobby'; members: UserPresence[]; backlog: ChatMsg[] }
-  | { type: 'net/lobbyMember'; user: UserPresence; joined: boolean }
-  | { type: 'net/message'; channel: 'lobby' | 'dm'; msg: ChatMsg; own: boolean }
+  | { type: 'net/message'; msg: ChatMsg; own: boolean }
+  | { type: 'ui/openContact'; handle: string; view: 'chat' | 'request' } // from an IDE notification
   | { type: 'net/nudge'; from: string }
   | { type: 'net/contactRequest'; from: string }
   | { type: 'net/searchResults'; query: string; results: UserPresence[] }
   | { type: 'net/notice'; level: 'info' | 'error'; code: NoticeCode; retryAfterMs: number | null };
 export type WebviewToHost =
-  | { type: 'ready' } | { type: 'net/optIn' } | { type: 'net/lobbyJoin' } | { type: 'net/lobbyLeave' }
+  | { type: 'ready' } | { type: 'net/optIn' }
   | { type: 'setup/install' } | { type: 'setup/remove' } | { type: 'setup/update' } | { type: 'openSettings' }
   | { type: 'status/setMode'; mode: StatusMode }
   | { type: 'net/claimHandle'; handle: string }              // <= 32 chars, host normalizes
   | { type: 'net/setPrefs'; searchable: boolean; allowNudges: boolean }
   | { type: 'net/setPersonalMessage'; text: string }         // <= 160
-  | { type: 'net/sendLobby'; text: string } | { type: 'net/sendDm'; to: string; text: string }  // text <= MAX_RAW_TEXT_CHARS
+  | { type: 'net/sendDm'; to: string; text: string }  // text <= MAX_RAW_TEXT_CHARS
   | { type: 'net/nudge'; to: string } | { type: 'net/search'; query: string }
   | { type: 'net/contactAdd'; handle: string } | { type: 'net/contactRespond'; handle: string; accept: boolean }
   | { type: 'net/contactRemove'; handle: string } | { type: 'net/block'; handle: string } | { type: 'net/unblock'; handle: string }
@@ -232,7 +225,7 @@ The showcase reuses `HostToWebview`/`WebviewToHost` unchanged; its simulated hos
 5. `redactPaths(redactSecrets(text))`.
 6. More than `MAX_CHAT_LINES` lines or more than `MAX_CHAT_CHARS` code points gives `too_long`.
 
-`sanitizePersonalMessage` does the same with newlines replaced by spaces, then 80 code points; empty is allowed there (`{ ok: true, text: '' }`). `normalizeHandle` follows requirement 7; `isReservedHandle(h)` is true for `RESERVED_HANDLES` and anything starting with `guest`. `codePointLength(s)` is `[...s].length`.
+`sanitizePersonalMessage` does the same with newlines replaced by spaces, then 80 code points; empty is allowed there (`{ ok: true, text: '' }`). `normalizeHandle` follows requirement 7; `isReservedHandle(h)` is true for `RESERVED_HANDLES` and anything starting with `guest` (look-alike system accounts). `codePointLength(s)` is `[...s].length`.
 
 ## redact.ts
 
@@ -255,9 +248,7 @@ The showcase reuses `HostToWebview`/`WebviewToHost` unchanged; its simulated hos
 | `welcome`, `contacts` | `net/contacts` |
 | `presence` | `net/presence` |
 | `contact_request` | `net/contactRequest` |
-| `lobby_state` | `net/lobby` |
-| `lobby_member` | `net/lobbyMember` |
-| `lobby_msg` / `dm_msg` | `net/message` with `channel` `lobby` / `dm` and `own = msg.from === ctx.selfHandle` |
+| `dm_msg` | `net/message` with `own = msg.from === ctx.selfHandle` |
 | `nudge_in` | `net/nudge` |
 | `search_results` | `net/searchResults` with `query = ctx.searchQuery(id)` |
 | `error` | `net/notice` with `level: 'error'`, `code`, `retryAfterMs` |

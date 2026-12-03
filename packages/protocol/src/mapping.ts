@@ -15,14 +15,8 @@ export function serverFrameToWebview(frame: ServerFrame, ctx: MappingContext): H
       return [{ type: 'net/presence', user: frame.user }];
     case 'contact_request':
       return [{ type: 'net/contactRequest', from: frame.from }];
-    case 'lobby_state':
-      return [{ type: 'net/lobby', members: frame.members, backlog: frame.backlog }];
-    case 'lobby_member':
-      return [{ type: 'net/lobbyMember', user: frame.user, joined: frame.joined }];
-    case 'lobby_msg':
-      return [{ type: 'net/message', channel: 'lobby', msg: frame.msg, own: frame.msg.from === ctx.selfHandle }];
     case 'dm_msg':
-      return [{ type: 'net/message', channel: 'dm', msg: frame.msg, own: frame.msg.from === ctx.selfHandle }];
+      return [{ type: 'net/message', msg: frame.msg, own: frame.msg.from === ctx.selfHandle }];
     case 'nudge_in':
       return [{ type: 'net/nudge', from: frame.from }];
     case 'search_results':

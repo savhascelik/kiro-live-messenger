@@ -1,18 +1,15 @@
 import { useApp } from '../../app/context';
+import { totalUnread } from '../../state/selectors';
 import type { Tab } from '../../state/types';
 
 const TABS: { tab: Tab; label: string }[] = [
   { tab: 'crew', label: 'Crew' },
-  { tab: 'lounge', label: 'Lounge' },
   { tab: 'contacts', label: 'Contacts' },
 ];
 
 export function Tabs() {
   const { state, dispatch } = useApp();
-  const contactUnread = Object.entries(state.net.unread)
-    .filter(([key]) => key !== 'lounge')
-    .reduce((sum, [, n]) => sum + n, 0);
-  const badge = (tab: Tab): number => (tab === 'lounge' ? (state.net.unread.lounge ?? 0) : tab === 'contacts' ? contactUnread : 0);
+  const badge = (tab: Tab): number => (tab === 'contacts' ? totalUnread(state) : 0);
   return (
     <div className="klm-tabs" role="tablist">
       {TABS.map(({ tab, label }) => {

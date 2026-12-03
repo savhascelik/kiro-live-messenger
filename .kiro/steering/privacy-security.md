@@ -24,15 +24,19 @@ The recorder stores the redacted prompt (max 500 chars) only for user prompts, `
 
 ## WebSocket placement
 
-The WebSocket client runs only in the Extension Host (`packages/net-client`, used by `apps/extension`). The webview has no network access and talks to the host only through type-guarded `postMessage`. The only browser WebSocket in the repo is the showcase lobby client `apps/showcase/src/lobby/lobbyClient.ts`, which connects to its own origin.
+The WebSocket client runs only in the Extension Host (`packages/net-client`, used by `apps/extension`). The webview has no network access and talks to the host only through type-guarded `postMessage`. The only browser WebSocket in the repo is opened in `apps/showcase/src/lobby/lobbyClient.ts`, which connects to its own origin and signs in with a WebCrypto Ed25519 key kept in `localStorage`.
 
 ## Limits (shared constants in `packages/protocol/src/limits.ts`)
 
-Plain text chat max 280 code points; personal message max 80; chat rate 5 burst then 1 per 2 s; Nudge cooldown 30 s per sender and target; max frame 4 KB; handles `^[a-z0-9_]{3,20}$`. The relay enforces every limit; the client enforces the same limits for fast feedback. The relay is the authority.
+Plain text chat max 280 code points; personal message max 80; chat rate 5 burst then 1 per 2 s; Nudge cooldown 30 s per sender and target; max frame 4 KB; handles `^[a-z0-9_]{3,20}$`. Contact requests 5 burst then 1 per 12 min, and a declined sender stays quiet toward that target for 24 h. The relay enforces every limit; the client enforces the same limits for fast feedback. The relay is the authority.
+
+## Plain text only
+
+Chat text and personal messages are plain text between people who only know each other's handle. `sanitizeChatText` and `sanitizePersonalMessage` refuse every link (`has_link`): any `scheme://`, `www.`, bare domains, IP addresses, obfuscated dots, and schemes such as `javascript:`, `data:`, `vscode:`, `command:`, `file:`, on the client and again on the relay. Text is never rendered as HTML or Markdown, and the relay never writes message text to disk or logs.
 
 ## Protections
 
-Users can disable Nudges, block a handle (drops its chat, DMs, nudges and contact requests without telling the sender), and remove contacts. Busy users never receive Nudges. Guests (web visitors) are lobby-only.
+Users can disable Nudges, block a handle (drops its DMs, nudges and contact requests without telling the sender, and the blocked user can never request again), and remove contacts. Busy users never receive Nudges. There is no public room and no guest mode: every user, extension or browser, signs in with an Ed25519 key, and 1:1 messages and Nudges flow only between mutually accepted contacts.
 
 ## Secrets
 

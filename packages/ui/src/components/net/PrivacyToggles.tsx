@@ -7,8 +7,7 @@ export function PrivacyToggles() {
   return (
     <fieldset className="klm-privacy">
       <legend>Privacy</legend>
-      {net.guest ? null : (
-        <label>
+      <label>
           <input
             type="checkbox"
             checked={net.searchable}
@@ -16,7 +15,6 @@ export function PrivacyToggles() {
           />
           Show me in directory search
         </label>
-      )}
       <label>
         <input
           type="checkbox"

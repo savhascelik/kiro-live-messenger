@@ -15,7 +15,7 @@ export interface BridgeDeps {
 
 const QUEUE_CAP = 200;
 const SNAPSHOT_GAP_MS = 250;
-const REPLAY_ORDER = ['init', 'setup', 'settings', 'status', 'crew/snapshot', 'net/contacts', 'net/lobby'] as const;
+const REPLAY_ORDER = ['init', 'setup', 'settings', 'status', 'crew/snapshot', 'net/contacts'] as const;
 type Replayable = (typeof REPLAY_ORDER)[number];
 
 function isReplayable(type: string): type is Replayable {

@@ -13,8 +13,8 @@ describe('effectsFor', () => {
   it('maps events to sounds', () => {
     expect(effectsFor({ type: 'crew/event', event: { kind: 'signedIn', buddyId: 'b', displayName: 'n' } }, state, -Infinity, 0)).toEqual([{ sound: 'signIn' }]);
     expect(effectsFor({ type: 'crew/event', event: { kind: 'allFinished', at: 1 } }, state, -Infinity, 0)).toEqual([{ sound: 'finished' }]);
-    expect(effectsFor({ type: 'net/message', channel: 'lobby', own: false, msg: msg('1', 'a', null) }, state, -Infinity, 0)).toEqual([{ sound: 'message' }]);
-    expect(effectsFor({ type: 'net/message', channel: 'lobby', own: true, msg: msg('1', 'a', null) }, state, -Infinity, 0)).toEqual([]);
+    expect(effectsFor({ type: 'net/message', own: false, msg: msg('1', 'a', 'me') }, state, -Infinity, 0)).toEqual([{ sound: 'message' }]);
+    expect(effectsFor({ type: 'net/message', own: true, msg: msg('1', 'me', 'a') }, state, -Infinity, 0)).toEqual([]);
   });
 
   it('shakes at most once per 10 s', () => {
@@ -33,7 +33,7 @@ describe('effectsFor', () => {
 
 describe('noticeText', () => {
   it('has a sentence for every code', () => {
-    const codes: NoticeCode[] = ['cooldown', 'rate_limited', 'guest_forbidden', 'delivered', 'handle_taken', 'connection_lost', 'network_disabled', 'installed'];
+    const codes: NoticeCode[] = ['cooldown', 'rate_limited', 'has_link', 'delivered', 'handle_taken', 'connection_lost', 'network_disabled', 'installed'];
     for (const c of codes) expect(noticeText(c, 2000).length).toBeGreaterThan(5);
     expect(noticeText('rate_limited', 2500)).toContain('3 s');
   });

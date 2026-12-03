@@ -5,12 +5,9 @@ export interface Handlers {
   status: { setMode(mode: StatusMode): void };
   net: {
     optIn(): void;
-    lobbyJoin(): void;
-    lobbyLeave(): void;
     claimHandle(handle: string): void;
     setPrefs(searchable: boolean, allowNudges: boolean): void;
     setPersonalMessage(text: string): void;
-    sayLobby(text: string): void;
     sendDm(to: string, text: string): void;
     nudge(to: string): void;
     search(query: string): void;
@@ -40,18 +37,12 @@ export function routeWebviewMessage(msg: WebviewToHost, h: Handlers): void {
       return h.status.setMode(msg.mode);
     case 'net/optIn':
       return h.net.optIn();
-    case 'net/lobbyJoin':
-      return h.net.lobbyJoin();
-    case 'net/lobbyLeave':
-      return h.net.lobbyLeave();
     case 'net/claimHandle':
       return h.net.claimHandle(msg.handle);
     case 'net/setPrefs':
       return h.net.setPrefs(msg.searchable, msg.allowNudges);
     case 'net/setPersonalMessage':
       return h.net.setPersonalMessage(msg.text);
-    case 'net/sendLobby':
-      return h.net.sayLobby(msg.text);
     case 'net/sendDm':
       return h.net.sendDm(msg.to, msg.text);
     case 'net/nudge':

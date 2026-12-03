@@ -7,7 +7,7 @@ Owner: net track, worktree `.worktrees/net`, branch `track/net`. Directories: `p
 - [ ] 3. Relay base: `config.ts`, `log.ts`, `http/headers.ts`, `http/static.ts`, `http/server.ts` with tests. _Req 1, 2, 18_
 - [ ] 4. Relay store: `store/types.ts`, `store/memoryStore.ts`, `store/fileStore.ts` with tests. _Req 17, AC 8_
 - [ ] 5. Relay transport: `ws/upgrade.ts`, `ws/connection.ts`, `auth.ts`. _Req 3, 4, 5, 6, 7_
-- [ ] 6. Hub: `hub/hub.ts`, `hub/presence.ts`, `hub/lobby.ts`, `hub/direct.ts`, `hub/nudge.ts`, `hub/contacts.ts` with fake-connection tests. _Req 8-16_
+- [x] 6. Hub: `hub/hub.ts`, `hub/presence.ts`, `hub/direct.ts`, `hub/nudge.ts`, `hub/contacts.ts` with fake-connection tests (the lobby module was removed). _Req 8-16_
 - [ ] 7. `relay.ts` (`startRelay`) and `main.ts`; `build.mjs` producing `dist/server.cjs`.
 - [ ] 8. E2E tests in `apps/relay/test/e2e/` covering AC 1-7.
 - [ ] 9. `Dockerfile`, `/.dockerignore`, `apps/relay/README.md` (deploy notes). Run `npm run docker:build` with output redirected to `.agents/logs/docker.log`; if Docker cannot build, validate the Dockerfile with `docker build --check` and note it. _AC 9_

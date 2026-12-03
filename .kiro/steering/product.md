@@ -12,7 +12,7 @@ Kiro Live Messenger is a standalone Kiro IDE extension plus a web showcase. It b
   - hook file `~/.kiro/hooks/kiro-live-messenger.json`
   - recorder `~/.kiro/kiro-live-messenger/recorder.mjs`
   - stream `~/.kiro/kiro-live-messenger/stream/<session>.jsonl`
-- **Global network (opt-in).** The relay is `wss://livemessenger.flownie.com/ws`. It offers an `@handle` backed by an Ed25519 key, contacts, the shared "Waiting on Kiro Lounge" room, chat, and remote Nudge. Network is off by default (Appear Offline, zero traffic).
+- **Global network (opt-in).** The relay is `wss://livemessenger.flownie.com/ws`. It offers an `@handle` backed by an Ed25519 key, directory search (hidden by default), mutual contact requests, and private 1:1 chat and Nudge between accepted contacts only. There is no public room. Network is off by default (Appear Offline, zero traffic).
 
 ## Status modes
 

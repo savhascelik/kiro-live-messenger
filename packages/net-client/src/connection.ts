@@ -48,7 +48,6 @@ export abstract class RelayConnection {
   protected attempt = 0;
   protected counter = 0;
   protected lastRx = 0;
-  protected lobbyWanted = false;
   private gen = 0;
   private timers = { hello: null as unknown, retry: null as unknown, beat: null as unknown };
 
@@ -86,7 +85,6 @@ export abstract class RelayConnection {
   disconnect(): void {
     this.stop();
     this.params = null;
-    this.lobbyWanted = false;
     this.setState('disabled', null);
   }
 
@@ -136,7 +134,6 @@ export abstract class RelayConnection {
         this.handle = frame.handle;
         this.setState('connected', null);
         this.saveHandle(frame.handle);
-        if (this.lobbyWanted) this.sendFrame({ t: 'lobby_join' });
         this.startHeartbeat();
         return this.emit({ type: 'frame', frame });
       case 'hello_error':

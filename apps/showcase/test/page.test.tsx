@@ -22,7 +22,7 @@ describe('ShowcasePage', () => {
     expect(host.querySelector('.sc-ide')).not.toBeNull();
     expect(host.querySelector('.klm-root')).not.toBeNull();
     expect(posted).toContainEqual({ type: 'ready' });
-    const cta = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Join the live lounge');
+    const cta = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Go live and claim a @handle');
     act(() => cta?.click());
     expect(posted).toContainEqual({ type: 'net/optIn' });
     expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain('https://github.com/savhascelik/kiro-live-messenger');

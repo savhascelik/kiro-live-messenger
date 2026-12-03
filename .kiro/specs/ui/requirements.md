@@ -2,7 +2,7 @@
 
 ## Summary
 
-The ui track builds the messenger interface once and ships it twice. `packages/ui` is a React 19 app (`MessengerApp`) with our own procedural Luna/Aero SVG art, Web Audio synthesized sounds, the Kiro Crew buddy list, personal messages, "typing...", Nudge shake, Stop summary cards, the Waiting on Kiro Lounge chat, contacts, the top status menu, setup and opt-in cards, and a rich Demo Mode. It talks to its host only through a `HostPort` carrying the protocol's `HostToWebview`/`WebviewToHost` messages, and its webview entry bundles to `dist/webview/`. `apps/showcase` is the static website for livemessenger.flownie.com: a simulated Kiro IDE running the same `MessengerApp` with Demo Mode, plus a browser lobby client that lets a visitor join the live global lounge as a guest to try chat and Nudge.
+The ui track builds the messenger interface once and ships it twice. `packages/ui` is a React 19 app (`MessengerApp`) with our own procedural Luna/Aero SVG art, Web Audio synthesized sounds, the Kiro Crew buddy list, personal messages, "typing...", Nudge shake, Stop summary cards, private 1:1 contacts, the top status menu, setup and opt-in cards, and a rich Demo Mode. It talks to its host only through a `HostPort` carrying the protocol's `HostToWebview`/`WebviewToHost` messages, and its webview entry bundles to `dist/webview/`. `apps/showcase` is the static website for livemessenger.flownie.com: a simulated Kiro IDE running the same `MessengerApp` with Demo Mode, plus a browser relay client that lets a visitor claim their own @handle with a WebCrypto key to try chat and Nudge.
 
 ## Functional requirements (EARS)
 
@@ -17,20 +17,20 @@ The ui track builds the messenger interface once and ships it twice. `packages/u
 8. WHEN `allFinished` arrives, THE app SHALL play the finished chime and show "Kiro finished. Focus shield is back on." while the mode is Auto.
 9. WHILE the network is disabled, THE app SHALL show the opt-in card explaining that only the @handle, status and typed messages are sent, with a button that posts `net/optIn`.
 10. WHILE the network is enabled without a handle, THE app SHALL show a handle claim form that validates with `normalizeHandle` before posting `net/claimHandle`.
-11. WHILE connected and Available, THE app SHALL show the Lounge with members, messages and a composer with a live 280 counter that blocks sending when `sanitizeChatText` fails; WHILE Busy, THE app SHALL show the focus shield notice instead of the Lounge.
-12. THE app SHALL provide contacts (list with presence, incoming requests with accept/decline, search when visible, add, remove, block, unblock), direct chats with contacts, a Nudge button per contact and per lounge member who allows Nudges, and toggles for directory visibility and allow Nudges.
+11. THE app SHALL have exactly two tabs, Crew and Contacts. WHILE connected, the Contacts tab SHALL show 1:1 chats with accepted contacts with a composer and a live 280 counter that blocks sending when `sanitizeChatText` fails (including links).
+12. THE app SHALL provide contacts (list with presence, incoming requests with accept/decline, search when visible, add, remove, block, unblock), direct chats with contacts, a Nudge button per accepted contact who allows Nudges, and toggles for directory visibility and allow Nudges.
 13. WHEN `net/notice` arrives, THE app SHALL show a short human message for the code (for `cooldown` and `rate_limited` including the seconds left) for 4 s.
 14. THE app SHALL show the setup card when the host reports `install` other than `current` in the webview surface, listing every path and offering Install, Update or Remove, and an untrusted-workspace or Node-missing notice when those apply.
 15. THE app SHALL play sounds only when the `sound` setting is on, create the `AudioContext` lazily and resume it on the first pointer or key event.
 
 ### Demo Mode
 16. WHILE Demo Mode is active, THE app SHALL replace host crew data with a looping scripted scenario (at least two windows and two workflow subagents, live tools, typing, a failing test Nudge, a summary card, a sign-in, an `allFinished`) and SHALL mark the panel with a "Demo" ribbon.
-17. WHILE Demo Mode is active and the network is disabled, THE demo SHALL simulate a Lounge with scripted members who answer messages and Nudges locally, and SHALL send nothing to the host for those actions.
+17. Demo Mode SHALL only simulate the Kiro Crew; it SHALL never simulate or touch the network, and WHEN it turns off every demo buddy, timer, summary and alert SHALL disappear at once.
 
 ### Showcase
 18. THE showcase SHALL present the product, embed a simulated Kiro IDE window whose side panel runs `MessengerApp` in Demo Mode, and work as static files served from its own origin.
-19. WHEN the visitor chooses to join the live lounge, THE showcase SHALL connect to `ws(s)://<own host>/ws` as a guest, and SHALL support Lounge chat, Nudge, allow-Nudges toggle and block, and report DMs, search and contacts as not available for guests.
-20. THE showcase lobby client SHALL apply the protocol sanitizer and client-side limits before sending and SHALL reconnect with backoff from 2 s to 30 s.
+19. WHEN the visitor goes live, THE showcase SHALL end the demo, sign in to `ws(s)://<own host>/ws` with a WebCrypto Ed25519 key kept in `localStorage`, and SHALL support handle claim, search, contact requests, 1:1 chat, Nudge, privacy toggles and block.
+20. THE showcase relay client SHALL apply the protocol sanitizer and client-side limits before sending and SHALL reconnect with backoff from 2 s to 30 s.
 
 ## Non-functional requirements
 
@@ -41,7 +41,7 @@ The ui track builds the messenger interface once and ships it twice. `packages/u
 
 ## Acceptance criteria
 
-1. Reducer tests: each `HostToWebview` type updates state as specified; message lists are capped (lobby 200, each DM 100).
+1. Reducer tests: each `HostToWebview` type updates state as specified; each DM list is capped at 100.
 2. Effects tests: two nudges 3 s apart produce one shake; sounds are suppressed when `sound` is false.
 3. A rendered `Composer` disables Send for 281 characters and shows `280/280` at the limit.
 4. Rendering `StatusMenu` and choosing Busy posts `{ type: 'status/setMode', mode: 'busy' }`.
@@ -49,7 +49,7 @@ The ui track builds the messenger interface once and ships it twice. `packages/u
 6. Demo engine with a fake scheduler emits sign-in, typing, nudge, summary and allFinished within one loop; `withDemo` drops real `crew/snapshot` while active.
 7. The sound engine with a fake `AudioContext` creates oscillators for each sound and nothing when disabled or suspended.
 8. `Avatar` renders identical markup for the same seed and different markup for different seeds.
-9. Showcase host with a fake lobby client: `net/optIn` connects as guest, `net/sendDm` produces a `guest_forbidden` notice; lobby client with a fake `WebSocket` sends a guest hello after the challenge.
+9. Showcase host with a fake relay client: Demo keeps the network off; going live ends the demo and signs in with the browser key; contacts, DMs and Nudges are routed to the relay client.
 10. `npm run build -w packages/ui` writes `dist/webview/webview.js` and `webview.css`; `npm run build -w apps/showcase` writes `dist/index.html`, `showcase.js`, `showcase.css`, `favicon.svg`.
 11. `npm run test` passes for both packages and `npm run audit` is clean.
 

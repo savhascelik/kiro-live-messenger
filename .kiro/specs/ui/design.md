@@ -2,7 +2,7 @@
 
 ## Overview
 
-`MessengerApp` is a React 19 component tree driven by one reducer. Its only boundary is a `HostPort`; the webview supplies a port over `acquireVsCodeApi().postMessage`, the showcase supplies a simulated host plus a real guest lobby client, and Demo Mode wraps any port. Side effects (sounds, shake, toasts) are computed by a pure `effectsFor` function and executed by a thin hook, so almost everything is unit tested without a DOM. Stack: TypeScript, React 19.3.1 + react-dom (automatic JSX), plain CSS files imported from components and bundled by esbuild, Web Audio, Vitest + happy-dom. No router, no state library, no CSS framework.
+`MessengerApp` is a React 19 component tree driven by one reducer. Its only boundary is a `HostPort`; the webview supplies a port over `acquireVsCodeApi().postMessage`, the showcase supplies a simulated host plus a real browser relay client with its own WebCrypto key, and Demo Mode wraps any port. Side effects (sounds, shake, toasts) are computed by a pure `effectsFor` function and executed by a thin hook, so almost everything is unit tested without a DOM. Stack: TypeScript, React 19.3.1 + react-dom (automatic JSX), plain CSS files imported from components and bundled by esbuild, Web Audio, Vitest + happy-dom. No router, no state library, no CSS framework.
 
 ## Port
 
@@ -27,10 +27,9 @@ interface UiState {
   crew: { buddies: CrewBuddyView[]; activity: CrewActivity };
   status: StatusState | null;
   net: { contacts: UserPresence[]; requestsIn: string[]; blocked: string[];
-         lobby: { members: UserPresence[]; messages: ChatMsg[] };       // messages max 200
          dms: Record<string, ChatMsg[]>;                                 // per handle, max 100
          unread: Record<string, number>; search: { query: string; results: UserPresence[] } };
-  view: { tab: 'crew' | 'lounge' | 'contacts'; chat: string | null; menuOpen: boolean };
+  view: { tab: 'crew' | 'contacts'; chat: string | null; highlight: string | null; menuOpen: boolean };
   summaries: SummaryCard[];      // newest first, max 5
   toasts: { id: number; text: string; at: number }[];   // max 3
   notice: { text: string; level: 'info' | 'error'; at: number } | null;
@@ -40,7 +39,7 @@ type UiAction = { type: 'tab'; tab } | { type: 'openChat'; chat: string | null }
   | { type: 'dismissSummary'; index: number } | { type: 'dismissToast'; id: number } | { type: 'clearNotice' };
 ```
 
-`state/reduceHost.ts` and `state/reduceUi.ts` are pure; `state/reducer.ts` combines them. `net/message` for a DM goes to `dms[own ? msg.to : msg.from]` and bumps `unread` unless that chat is open. `net/presence` updates the user in contacts and lobby members. `state/notices.ts` maps every `NoticeCode` to an English sentence (`cooldown` → "You can nudge them again in N s.").
+`state/reduceHost.ts` and `state/reduceUi.ts` are pure; `state/reducer.ts` combines them. `net/message` for a DM goes to `dms[own ? msg.to : msg.from]` and bumps `unread` unless that chat is open. `net/presence` updates the user in contacts. `state/notices.ts` maps every `NoticeCode` to an English sentence (`cooldown` → "You can nudge them again in N s.").
 
 `state/effects.ts`: `effectsFor(msg, state, lastShakeAt, now): Effect[]` with `Effect = { sound: 'signIn' | 'message' | 'nudge' | 'finished' } | { shake: true }`. Rules: `signedIn` → signIn; `nudge`/`net/nudge` → nudge + shake only if `now - lastShakeAt >= NUDGE_RECEIVE_MIN_GAP_MS`; incoming (not own) `net/message` → message; `allFinished` → finished. No sound effects when `settings.sound` is false.
 
@@ -50,13 +49,13 @@ type UiAction = { type: 'tab'; tab } | { type: 'openChat'; chat: string | null }
 
 | Folder | Files |
 | --- | --- |
-| `chrome/` | `Window.tsx` (Luna frame, title bar with mascot and "Kiro Live Messenger"), `Tabs.tsx` (Crew, Lounge, Contacts with unread badges), `DemoRibbon.tsx`, `Toasts.tsx`, `NoticeBar.tsx` |
+| `chrome/` | `Window.tsx` (Luna frame, title bar with mascot and "Kiro Live Messenger"), `Tabs.tsx` (Crew, Contacts with an unread badge for messages and requests), `DemoRibbon.tsx`, `Toasts.tsx` (clickable slide-up alerts), `NoticeBar.tsx`, `StatusStrip.tsx`, `SigningIn.tsx` |
 | `status/` | `SelfHeader.tsx` (avatar, handle or "Appear Offline", editable personal message posting `net/setPersonalMessage` on blur/Enter), `StatusMenu.tsx` |
 | `crew/` | `CrewList.tsx` (two groups, collapsible), `BuddyRow.tsx`, `TypingDots.tsx`, `SummaryCardView.tsx`, `FinishedBanner.tsx` |
-| `net/` | `OptInCard.tsx`, `HandleClaim.tsx`, `LoungeView.tsx`, `FocusShield.tsx`, `ChatView.tsx`, `MessageList.tsx`, `Composer.tsx`, `ContactsView.tsx`, `ContactRow.tsx`, `SearchBox.tsx`, `PrivacyToggles.tsx` |
+| `net/` | `OptInCard.tsx`, `HandleClaim.tsx`, `FocusShield.tsx`, `ChatView.tsx`, `MessageList.tsx`, `Composer.tsx`, `ContactsView.tsx`, `ContactRow.tsx`, `SearchBox.tsx`, `PrivacyToggles.tsx` |
 | `setup/` | `SetupCard.tsx` (paths list, Install / Update / Remove buttons posting `setup/*`, untrusted and Node notices) |
 
-`StatusMenu` labels: `Auto: Open While Kiro Works`, `Online`, `Busy`, `Appear Offline`; the trigger shows the orb of `status.effective` and, in Auto, the suffix `(Kiro working)` or `(focus shield)`. `Composer`: textarea, live counter `n/280` using `codePointLength`, Send disabled when `sanitizeChatText` is not ok (the reason is shown under the field), Enter sends, Shift+Enter newline, Nudge button. Tabs: Crew always; Lounge and Contacts show `OptInCard` when the network is disabled, `HandleClaim` when enabled without handle, `FocusShield` (Lounge only) when effective is `busy`. When the effective status turns `online` the host joins the lobby; the UI only renders.
+`StatusMenu` labels: `Auto: Open While Kiro Works`, `Online`, `Busy`, `Appear Offline`; the trigger shows the orb of `status.effective` and, in Auto, the suffix `(Kiro working)` or `(focus shield)`. `Composer`: textarea, live counter `n/280` using `codePointLength`, Send disabled when `sanitizeChatText` is not ok (the reason is shown under the field), Enter sends, Shift+Enter newline, Nudge button. Tabs: Crew always; Contacts shows `OptInCard` when the network is disabled, `HandleClaim` when enabled without handle, `FocusShield` when Appear Offline or connecting.
 
 Text rendering is React text nodes only; `white-space: pre-wrap` for messages. Display names and messages are never used as HTML, URLs or style values.
 
@@ -70,9 +69,8 @@ Text rendering is React text nodes only; `white-space: pre-wrap` for messages. D
 
 ## Demo Mode (`demo/`)
 
-`script.ts`: a 60 s loop as data, `DemoStep = { at: number; msg: HostToWebview }[]`, built from helper functions that produce `crew/snapshot` and `crew/event` messages. Cast: `Kiro @ my-app` (self, user prompt, write/shell tools, failing test at 18 s → nudge, passing test at 30 s, Stop at 34 s → summary), `Kiro @ api-server` (signs in at 5 s, reads and web tools, Stop at 50 s), `Crew wf_demo42 · sess_7f3a91c2` and `Crew wf_demo42 · sess_b81e04d9` (workflow subagents with workflow tools, finishing at 40 s and 46 s), `allFinished` at 54 s. Lounge cast (only when the network is disabled): `@pixel_pam`, `@byte_bob`, `@null_nora` with scripted messages every ~8 s.
 
-`engine.ts`: `createDemoEngine({ schedule(fn, ms): () => void, now(): number })` with `start(sink)`, `stop()`; loops forever; emits a fresh full snapshot at each step so late subscribers recover. `withDemo.ts`: `withDemo(port, engine): HostPort` tracks `demoActive` from `init`/`settings` messages and `status.network.enabled`. While active it drops host `crew/*` messages and forwards demo ones. While active and the network is disabled it also forwards demo `net/lobby`, `net/message` and `status` (an online fake state with handle `you (demo)`), and answers `net/sendLobby` (echo as own message, scripted reply after 1.5 s), `net/nudge` (info notice "Nudge sent", the demo member nudges back after 2 s), `status/setMode` (local); all other outgoing messages pass through to the real port. Demo handles end with ` (demo)` in display only.
+`withDemo(port, engine)` replaces the host crew while `demoActive` is true and never touches the network. When it turns false the engine stops (no timer survives), the latest real crew snapshot (or an empty one) is emitted, and the reducer drops demo summaries, alerts and the finished banner.
 
 ## Showcase (`apps/showcase/src/`)
 
@@ -81,10 +79,10 @@ Text rendering is React text nodes only; `white-space: pre-wrap` for messages. D
 | `index.html` | static shell: `#root`, `showcase.css`, `favicon.svg`, `<script type="module" src="./showcase.js">`, no inline script or style. No CSP meta tag: the relay sends the CSP header (a meta CSP would intersect with it and some browsers do not match `ws:` with `'self'`). |
 | `favicon.svg` | our ghost mascot |
 | `main.tsx` | render `ShowcasePage` |
-| `page/ShowcasePage.tsx` | hero, IDE frame, "Join the live lounge" call to action, feature and privacy sections, footer links (repository, homepage) |
+| `page/ShowcasePage.tsx` | hero, IDE frame, "Go live and claim a @handle" call to action, feature and privacy sections, footer links (repository, homepage) |
 | `page/IdeFrame.tsx`, `page/FakeEditor.tsx` | simulated Kiro IDE: activity bar, editor with typed-out sample lines driven by demo activity, side panel with `MessengerApp` (`surface="showcase"`) |
-| `host/showcaseHost.ts` | `createShowcaseHost({ lobby, openUrl })`: a `HostPort` that answers `ready` with `init` (selfName `my-app`, demo active, sound on), keeps `StatusState` (mode starts `online`, network disabled until opt-in), maps lobby client events to `HostToWebview` with `serverFrameToWebview`, handles `net/optIn` (connect as guest), `net/lobbyJoin/Leave`, `net/sendLobby`, `net/nudge`, `net/setPrefs` (allowNudges), `net/block`/`unblock`, `status/setMode` (`busy` → status busy + leave lounge, `offline` → disconnect, `online`/`auto` → online + join), `openExternal`; answers `net/sendDm`, `net/search`, `net/contact*`, `net/claimHandle` with notice `guest_forbidden`, and `setup/*` with an info notice |
-| `lobby/lobbyClient.ts` | browser `WebSocket` to `(location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws'`; on `challenge` sends guest `hello` (`client: 'web'`); parses with `parseServerFrame`; `OutboundGuard`-like limits built from protocol `TokenBucket`, `CooldownMap`, `sanitizeChatText`; backoff 2 s doubling to 30 s; ping every 25 s; constructor accepts `{ createSocket, setTimeout, clearTimeout, now, location }` for tests |
+| `host/showcaseHost.ts` | `createShowcaseHost({ client, identity, attention, openUrl })`: a `HostPort` for the browser. Demo (default) keeps the network off; `net/optIn` or the Live switch ends the demo and signs in with the browser key. `host/attention.ts` blinks the tab title and shows a browser Notification for messages, requests and Nudges while the tab is hidden. |
+| `lobby/lobbyClient.ts`, `lobby/relayClient.ts`, `lobby/webIdentity.ts` | the only browser `WebSocket` (own origin `/ws`); signs the challenge with a WebCrypto Ed25519 key from `localStorage`; sends `dm`, `nudge`, `search` and contact frames after the protocol sanitizer and client-side limits; reconnects with backoff 2 s to 30 s. |
 | `showcase.css` | page layout (hero, frame), imports nothing remote |
 
 `build.mjs` (showcase): typecheck, `bundle({ entryPoints: ['src/main.tsx'], outfile: 'dist/showcase.js', platform: 'browser', format: 'esm', target: 'es2022', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' } })`, copy `src/index.html` and `src/favicon.svg` into `dist/`. The CSS bundle `dist/showcase.css` comes from imported CSS.
@@ -112,4 +110,4 @@ Text rendering is React text nodes only; `white-space: pre-wrap` for messages. D
 
 ## Testing
 
-Unit (`packages/ui/test/`): `reduceHost.test.ts`, `reduceUi.test.ts`, `effects.test.ts`, `notices.test.ts`, `vscodePort.test.ts`, `audioEngine.test.ts` (fake context recording `createOscillator`/`createGain` calls), `recipes.test.ts`, `avatar.test.tsx` (`renderToStaticMarkup`), `demoEngine.test.ts` and `withDemo.test.ts` (fake scheduler). Component tests (happy-dom, `createRoot` + `act` from React): `composer.test.tsx`, `statusMenu.test.tsx`, `crewList.test.tsx`, `optIn.test.tsx`, `setupCard.test.tsx`. Showcase (`apps/showcase/test/`): `showcaseHost.test.ts`, `lobbyClient.test.ts` (fake socket), `page.test.tsx` smoke render.
+Unit (`packages/ui/test/`): `reduceHost.test.ts`, `reduceUi.test.ts`, `effects.test.ts`, `notices.test.ts`, `vscodePort.test.ts`, `audioEngine.test.ts` (fake context recording `createOscillator`/`createGain` calls), `recipes.test.ts`, `avatar.test.tsx` (`renderToStaticMarkup`), `demoEngine.test.ts` and `withDemo.test.ts` (fake scheduler). Component tests (happy-dom, `createRoot` + `act` from React): `composer.test.tsx`, `statusMenu.test.tsx`, `crewList.test.tsx`, `optIn.test.tsx`, `setupCard.test.tsx`. Showcase (`apps/showcase/test/`): `showcaseHost.test.ts`, `relayClient.test.ts` (fake socket), `webIdentity.test.ts` (real WebCrypto), `attention.test.ts`, `page.test.tsx` smoke render.

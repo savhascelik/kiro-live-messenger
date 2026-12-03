@@ -32,7 +32,7 @@ describe('PanelBridge', () => {
   it('queues events until ready, then replays state in order', () => {
     const { bridge, sent } = make();
     bridge.post({ type: 'status', status: { mode: 'auto', effective: 'busy', anyRunning: false, network: {
-      enabled: false, connection: 'disabled', handle: null, guest: false, searchable: false, allowNudges: false,
+      enabled: false, connection: 'disabled', handle: null, searchable: false, allowNudges: false,
       personalMessage: '', lastError: null } } });
     bridge.post(notice);
     bridge.post(snapshot('a'));

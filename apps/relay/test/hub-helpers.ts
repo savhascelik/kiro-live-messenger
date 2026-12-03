@@ -41,10 +41,5 @@ export function user(hub: Hub, handle: string, over: Partial<Pick<Hello, 'status
   return conn;
 }
 
-export function guest(hub: Hub, over: Partial<Pick<Hello, 'status' | 'prefs'>> = {}): { conn: FakeConn; handle: string } {
-  const conn = new FakeConn();
-  hub.hello(conn, { t: 'hello', v: 1, client: 'web', auth: { kind: 'guest' }, status: 'online', pm: '', prefs: { searchable: false, allowNudges: true }, ...over }, NONCE);
-  return { conn, handle: conn.of('welcome')[0]?.handle ?? '' };
-}
 
 export const send = (hub: Hub, conn: FakeConn, frame: ClientFrame) => hub.handle(conn, frame);

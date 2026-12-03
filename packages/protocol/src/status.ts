@@ -9,7 +9,6 @@ export interface NetworkState {
   enabled: boolean;
   connection: ConnectionState;
   handle: string | null;
-  guest: boolean;
   searchable: boolean;
   allowNudges: boolean;
   personalMessage: string;

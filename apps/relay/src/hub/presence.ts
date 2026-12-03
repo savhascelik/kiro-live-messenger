@@ -1,34 +1,20 @@
 import type { UserPresence } from '@kiro-live-messenger/protocol';
-import { inLobby, recOf, sendAll } from './state';
+import { recOf, sendAll } from './state';
 import type { HubContext, OnlineUser } from './state';
 
 export function presenceView(ctx: HubContext, handle: string): UserPresence {
   const online = ctx.users.get(handle);
-  if (online) {
-    return { handle, status: online.status, pm: online.pm, guest: online.guest, allowNudges: online.rec.allowNudges };
-  }
-  return { handle, status: 'offline', pm: '', guest: false, allowNudges: recOf(ctx, handle)?.allowNudges ?? false };
+  if (online) return { handle, status: online.status, pm: online.pm, allowNudges: online.rec.allowNudges };
+  return { handle, status: 'offline', pm: '', allowNudges: recOf(ctx, handle)?.allowNudges ?? false };
 }
 
-export function lobbyMembers(ctx: HubContext): OnlineUser[] {
-  return [...ctx.users.values()].filter(inLobby);
-}
-
-/** Sends presence to online mutual contacts and, when in the lobby, to lobby members not blocked either way. */
+/** Sends presence to online mutual contacts only (and to the user's own connections). */
 export function broadcastPresence(ctx: HubContext, u: OnlineUser): void {
   const view = presenceView(ctx, u.handle);
-  const audience = new Set<OnlineUser>();
   for (const h of u.rec.contacts) {
     const other = ctx.users.get(h);
-    if (other?.rec.contacts.includes(u.handle)) audience.add(other);
+    if (other && other !== u && other.rec.contacts.includes(u.handle)) sendAll(other, { t: 'presence', user: view });
   }
-  if (inLobby(u)) {
-    for (const m of lobbyMembers(ctx)) {
-      if (!m.rec.blocked.includes(u.handle) && !u.rec.blocked.includes(m.handle)) audience.add(m);
-    }
-  }
-  audience.delete(u);
-  for (const other of audience) sendAll(other, { t: 'presence', user: view });
   sendAll(u, { t: 'presence', user: view });
 }
 

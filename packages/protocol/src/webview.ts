@@ -43,9 +43,9 @@ export type HostToWebview =
   | { type: 'status'; status: StatusState }
   | { type: 'net/contacts'; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
   | { type: 'net/presence'; user: UserPresence }
-  | { type: 'net/lobby'; members: UserPresence[]; backlog: ChatMsg[] }
-  | { type: 'net/lobbyMember'; user: UserPresence; joined: boolean }
-  | { type: 'net/message'; channel: 'lobby' | 'dm'; msg: ChatMsg; own: boolean }
+  | { type: 'net/message'; msg: ChatMsg; own: boolean }
+  /** Host asks the panel to open a contact's chat or pending request (from an IDE notification). */
+  | { type: 'ui/openContact'; handle: string; view: 'chat' | 'request' }
   | { type: 'net/nudge'; from: string }
   | { type: 'net/contactRequest'; from: string }
   | { type: 'net/searchResults'; query: string; results: UserPresence[] }
@@ -54,8 +54,6 @@ export type HostToWebview =
 export type WebviewToHost =
   | { type: 'ready' }
   | { type: 'net/optIn' }
-  | { type: 'net/lobbyJoin' }
-  | { type: 'net/lobbyLeave' }
   | { type: 'setup/install' }
   | { type: 'setup/remove' }
   | { type: 'setup/update' }
@@ -64,7 +62,6 @@ export type WebviewToHost =
   | { type: 'net/claimHandle'; handle: string } // <= 32 chars, host normalizes
   | { type: 'net/setPrefs'; searchable: boolean; allowNudges: boolean }
   | { type: 'net/setPersonalMessage'; text: string } // <= 160
-  | { type: 'net/sendLobby'; text: string }
   | { type: 'net/sendDm'; to: string; text: string } // text <= MAX_RAW_TEXT_CHARS
   | { type: 'net/nudge'; to: string }
   | { type: 'net/search'; query: string }

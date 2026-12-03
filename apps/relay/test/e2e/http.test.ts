@@ -57,7 +57,7 @@ describe('http', () => {
     expect(await binary.closed()).toBe(1008);
     const early = await Raw.open(relay.url);
     await early.waitFor('challenge');
-    early.send({ t: 'lobby_join' });
+    early.send({ t: 'ping' });
     expect(await early.closed()).toBe(1008);
     const bad = await Raw.open(relay.url);
     await bad.waitFor('challenge');

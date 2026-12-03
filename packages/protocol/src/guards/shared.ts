@@ -15,7 +15,6 @@ export function isUserPresence(v: unknown): v is UserPresence {
     isHandle(v['handle']) &&
     isOneOf(v['status'], PRESENCE) &&
     isStr(v['pm'], 0, MAX_PERSONAL_MESSAGE_CHARS * 2) &&
-    typeof v['guest'] === 'boolean' &&
     typeof v['allowNudges'] === 'boolean'
   );
 }
@@ -25,7 +24,7 @@ export function isChatMsg(v: unknown): v is ChatMsg {
     isObject(v) &&
     isMsgId(v['id']) &&
     isHandle(v['from']) &&
-    (v['to'] === null || isHandle(v['to'])) &&
+    isHandle(v['to']) &&
     isStr(v['text'], 1, MAX_CHAT_CHARS * 4) &&
     isNum(v['at'])
   );
@@ -95,7 +94,6 @@ function isNetworkState(v: unknown): v is NetworkState {
     isBool(v['enabled']) &&
     isOneOf(v['connection'], CONNECTION) &&
     (v['handle'] === null || isHandle(v['handle'])) &&
-    isBool(v['guest']) &&
     isBool(v['searchable']) &&
     isBool(v['allowNudges']) &&
     isStr(v['personalMessage'], 0, MAX_PERSONAL_MESSAGE_CHARS * 2) &&

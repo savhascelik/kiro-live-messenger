@@ -1,5 +1,4 @@
 import type { HostToWebview } from '@kiro-live-messenger/protocol';
-import { buildLoungeScript } from './lounge';
 import { LOOP_SECONDS, buildCrewScript } from './script';
 
 export interface DemoEngineDeps {
@@ -13,7 +12,7 @@ export interface DemoEngine {
   now(): number;
 }
 
-/** Plays the scripted scenario in a loop. Each crew step carries a full snapshot. */
+/** Plays the scripted Kiro Crew scenario in a loop. Each step carries a full snapshot. */
 export function createDemoEngine(deps: DemoEngineDeps): DemoEngine {
   let cancels: (() => void)[] = [];
   let running = false;
@@ -23,19 +22,19 @@ export function createDemoEngine(deps: DemoEngineDeps): DemoEngine {
     cancels = [];
   };
 
-  const runLoop = (sink: (msg: HostToWebview) => void, loop: number): void => {
+  const runLoop = (sink: (msg: HostToWebview) => void): void => {
     cancels = [];
     const t0 = deps.now();
-    const steps = [...buildCrewScript(t0), ...buildLoungeScript(t0, loop)].sort((a, b) => a.at - b.at);
+    const steps = buildCrewScript(t0).sort((a, b) => a.at - b.at);
     for (const step of steps) cancels.push(deps.schedule(() => sink(step.msg), step.at * 1000));
-    cancels.push(deps.schedule(() => running && runLoop(sink, loop + 1), LOOP_SECONDS * 1000));
+    cancels.push(deps.schedule(() => running && runLoop(sink), LOOP_SECONDS * 1000));
   };
 
   return {
     start(sink) {
       cancelAll();
       running = true;
-      runLoop(sink, 0);
+      runLoop(sink);
     },
     stop() {
       running = false;

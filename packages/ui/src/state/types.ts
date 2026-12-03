@@ -10,10 +10,10 @@ import type {
   UserPresence,
 } from '@kiro-live-messenger/protocol';
 
-export type Tab = 'crew' | 'lounge' | 'contacts';
+export type Tab = 'crew' | 'contacts';
 export type Surface = 'webview' | 'showcase';
 
-export type ToastKind = 'signedIn' | 'online' | 'finished' | 'joined' | 'nudge' | 'info';
+export type ToastKind = 'signedIn' | 'online' | 'finished' | 'message' | 'request' | 'nudge' | 'info';
 /** A classic slide-up system alert: `name` is bold, `text` is the line under it, `seed` picks the avatar. */
 export interface Toast {
   id: number;
@@ -21,6 +21,8 @@ export interface Toast {
   name: string;
   text: string;
   seed: string;
+  /** Clicking the card opens this contact's chat or pending request. */
+  open?: { handle: string; view: 'chat' | 'request' };
   at: number;
 }
 export type ToastInput = Omit<Toast, 'id' | 'at'>;
@@ -33,7 +35,6 @@ export interface NetState {
   contacts: UserPresence[];
   requestsIn: string[];
   blocked: string[];
-  lobby: { members: UserPresence[]; messages: ChatMsg[] };
   dms: Record<string, ChatMsg[]>;
   unread: Record<string, number>;
   search: { query: string; results: UserPresence[] };
@@ -49,7 +50,8 @@ export interface UiState {
   crew: { buddies: CrewBuddyView[]; activity: CrewActivity };
   status: StatusState | null;
   net: NetState;
-  view: { tab: Tab; chat: string | null; menuOpen: boolean };
+  /** `highlight` marks a pending request opened from an alert. */
+  view: { tab: Tab; chat: string | null; highlight: string | null; menuOpen: boolean };
   summaries: SummaryCard[];
   toasts: Toast[];
   notice: Notice | null;
@@ -60,6 +62,7 @@ export interface UiState {
 export type UiAction =
   | { type: 'tab'; tab: Tab }
   | { type: 'openChat'; chat: string | null }
+  | { type: 'openContact'; handle: string; view: 'chat' | 'request' }
   | { type: 'menu'; open: boolean }
   | { type: 'dismissSummary'; index: number }
   | { type: 'dismissToast'; id: number }
@@ -67,7 +70,6 @@ export type UiAction =
 
 export type Action = { kind: 'host'; msg: HostToWebview; at: number } | { kind: 'ui'; ui: UiAction };
 
-export const MAX_LOBBY_MESSAGES = 200;
 export const MAX_DM_MESSAGES = 100;
 export const MAX_SUMMARIES = 5;
 export const MAX_TOASTS = 3;
@@ -87,12 +89,11 @@ export function initialState(surface: Surface): UiState {
       contacts: [],
       requestsIn: [],
       blocked: [],
-      lobby: { members: [], messages: [] },
       dms: {},
       unread: {},
       search: { query: '', results: [] },
     },
-    view: { tab: 'crew', chat: null, menuOpen: false },
+    view: { tab: 'crew', chat: null, highlight: null, menuOpen: false },
     summaries: [],
     toasts: [],
     notice: null,

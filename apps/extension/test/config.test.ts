@@ -41,7 +41,7 @@ describe('resolveDemoActive', () => {
     expect(resolveDemoActive('on', 'current')).toBe(true);
     expect(resolveDemoActive('off', 'missing')).toBe(false);
     expect(resolveDemoActive('auto', 'missing')).toBe(true);
-    expect(resolveDemoActive('auto', 'outdated')).toBe(true);
+    expect(resolveDemoActive('auto', 'outdated')).toBe(false);
     expect(resolveDemoActive('auto', 'current')).toBe(false);
   });
 });

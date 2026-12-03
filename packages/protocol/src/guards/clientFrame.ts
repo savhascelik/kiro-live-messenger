@@ -7,7 +7,6 @@ const PM_MAX = MAX_PERSONAL_MESSAGE_CHARS * 2;
 
 function parseAuth(a: unknown): HelloAuth | null {
   if (!isObject(a)) return null;
-  if (a['kind'] === 'guest') return { kind: 'guest' };
   if (a['kind'] === 'key' && isHandle(a['handle']) && isBase64Url(a['publicKey'], 43) && isBase64Url(a['signature'], 86)) {
     return { kind: 'key', handle: a['handle'], publicKey: a['publicKey'], signature: a['signature'] };
   }
@@ -35,14 +34,8 @@ function build(v: Record<string, unknown>): ClientFrame | null {
       return isBool(v['searchable']) && isBool(v['allowNudges'])
         ? { t: 'prefs', searchable: v['searchable'], allowNudges: v['allowNudges'] }
         : null;
-    case 'lobby_join':
-    case 'lobby_leave':
     case 'ping':
       return { t: v['t'] };
-    case 'lobby_say':
-      return isMsgId(v['id']) && isStr(v['text'], 1, MAX_RAW_TEXT_CHARS)
-        ? { t: 'lobby_say', id: v['id'], text: v['text'] }
-        : null;
     case 'dm':
       return isMsgId(v['id']) && isHandle(v['to']) && isStr(v['text'], 1, MAX_RAW_TEXT_CHARS)
         ? { t: 'dm', id: v['id'], to: v['to'], text: v['text'] }

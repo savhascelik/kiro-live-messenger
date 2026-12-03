@@ -43,7 +43,7 @@ describe('demo engine', () => {
     expect(snaps.some((m) => m.type === 'crew/snapshot' && m.buddies.some((b) => b.typing))).toBe(true);
     expect(snaps.some((m) => m.type === 'crew/snapshot' && m.buddies.filter((b) => b.kind === 'subagent').length === 2)).toBe(true);
     expect(snaps.some((m) => m.type === 'crew/snapshot' && m.buddies.filter((b) => b.kind === 'window').length >= 2)).toBe(true);
-    expect(got.some((m) => m.type === 'net/message')).toBe(true);
+    expect(got.some((m) => m.type.startsWith('net/'))).toBe(false);
   });
 
   it('loops and stops', () => {
@@ -86,32 +86,28 @@ describe('withDemo', () => {
     expect(got.some((m) => m.type === 'crew/snapshot')).toBe(true);
   });
 
-  it('simulates the lounge locally and sends nothing to the host', () => {
-    const { port, demo, got, clock } = setup();
-    port.emit(demoInit);
-    port.emit({ type: 'status', status: status({ enabled: false, handle: null, connection: 'disabled' }) });
-    clock.advance(100);
-    const fake = got.filter((m) => m.type === 'status').pop();
-    expect(fake?.type === 'status' && fake.status.network.handle).toBe('you (demo)');
-    demo.post({ type: 'net/sendLobby', text: 'hello' });
-    demo.post({ type: 'net/nudge', to: 'pixel_pam' });
-    expect(port.posted).toEqual([]);
-    expect(got.some((m) => m.type === 'net/message' && m.own)).toBe(true);
-    clock.advance(2100);
-    expect(got.some((m) => m.type === 'net/message' && !m.own && m.msg.text === 'ha, same here')).toBe(true);
-    expect(got.some((m) => m.type === 'net/nudge')).toBe(true);
-    expect(got.some((m) => m.type === 'net/notice' && m.code === 'delivered')).toBe(true);
-  });
-
-  it('passes opt-in through and uses the real status once the network is on', () => {
+  it('never touches the network: status, messages and posts pass straight through', () => {
     const { port, demo, got } = setup();
     port.emit(demoInit);
+    const off = status({ enabled: false, handle: null, connection: 'disabled' });
+    port.emit({ type: 'status', status: off });
+    expect(got.filter((m) => m.type === 'status').pop()).toEqual({ type: 'status', status: off });
     demo.post({ type: 'net/optIn' });
-    expect(port.posted).toEqual([{ type: 'net/optIn' }]);
-    const real = status({ handle: 'real_me' });
-    port.emit({ type: 'status', status: real });
-    expect(got.filter((m) => m.type === 'status').pop()).toEqual({ type: 'status', status: real });
-    demo.post({ type: 'net/sendLobby', text: 'hello' });
-    expect(port.posted).toContainEqual({ type: 'net/sendLobby', text: 'hello' });
+    demo.post({ type: 'net/sendDm', to: 'bob', text: 'hello' });
+    expect(port.posted).toEqual([{ type: 'net/optIn' }, { type: 'net/sendDm', to: 'bob', text: 'hello' }]);
+  });
+
+  it('leaves no trace when demo turns off: timers stop and the real crew comes back', () => {
+    const { port, got, clock } = setup();
+    const real: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'real' })], activity: { anyRunning: false, runningCount: 0 } };
+    port.emit(demoInit);
+    port.emit(real);
+    clock.advance(9000);
+    expect(got.some((m) => m.type === 'crew/snapshot' && m.buddies.some((b) => b.id.includes('demo')))).toBe(true);
+    port.emit({ type: 'settings', settings: demoInit.type === 'init' ? demoInit.settings : ({} as never), demoActive: false });
+    expect(got.at(-1)).toEqual(real);
+    const after = got.length;
+    clock.advance(120000);
+    expect(got).toHaveLength(after);
   });
 });

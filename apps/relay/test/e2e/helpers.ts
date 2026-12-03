@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RelayClient, createWsSocket } from '@kiro-live-messenger/net-client';
+import { RelayClient, createWsSocket, generateIdentity, signChallenge } from '@kiro-live-messenger/net-client';
 import type { ConnectParams, IdentityStore, RelayClientEvent, StoredIdentity } from '@kiro-live-messenger/net-client';
 import { WebSocket } from 'ws';
 import { startRelay } from '../../src/relay';
@@ -111,12 +111,15 @@ export class Raw {
     });
     return raw;
   }
-  static async guest(url: string, prefs = { searchable: false, allowNudges: true }, status = 'online'): Promise<{ raw: Raw; handle: string }> {
+  /** Signs in like the browser showcase does: client 'web' with its own Ed25519 key. */
+  static async keyed(url: string, handle: string, prefs = { searchable: false, allowNudges: true }, status = 'online'): Promise<Raw> {
     const raw = await Raw.open(url);
-    await raw.waitFor('challenge');
-    raw.send({ t: 'hello', v: 1, client: 'web', auth: { kind: 'guest' }, status, pm: '', prefs });
-    const welcome = await raw.waitFor('welcome');
-    return { raw, handle: welcome['handle'] as string };
+    const nonce = (await raw.waitFor('challenge'))['nonce'] as string;
+    const id = generateIdentity();
+    const auth = { kind: 'key', handle, publicKey: id.publicKey, signature: signChallenge(id, nonce, handle) };
+    raw.send({ t: 'hello', v: 1, client: 'web', auth, status, pm: '', prefs });
+    await raw.waitFor('welcome');
+    return raw;
   }
   send(frame: unknown): void {
     this.ws.send(typeof frame === 'string' ? frame : JSON.stringify(frame));

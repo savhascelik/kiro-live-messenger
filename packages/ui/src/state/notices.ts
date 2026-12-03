@@ -19,6 +19,8 @@ export function noticeText(code: NoticeCode, retryAfterMs: number | null): strin
       return 'That message is too long.';
     case 'looks_like_code':
       return 'Messages that look like code are not sent.';
+    case 'has_link':
+      return 'Links and web addresses are not allowed in messages.';
     case 'not_found':
       return 'That user was not found.';
     case 'offline':
@@ -29,10 +31,6 @@ export function noticeText(code: NoticeCode, retryAfterMs: number | null): strin
       return 'That user does not accept nudges.';
     case 'not_contact':
       return 'You can only message contacts directly.';
-    case 'not_in_lobby':
-      return 'Join the lounge first.';
-    case 'guest_forbidden':
-      return 'Guests can use the lounge only. Install the extension for contacts and direct messages.';
     case 'contact_limit':
       return 'Your contact list is full.';
     case 'bad_version':

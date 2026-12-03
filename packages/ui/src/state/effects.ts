@@ -23,8 +23,10 @@ export function effectsFor(msg: HostToWebview, state: UiState, lastShakeAt: numb
       return sound('signIn');
     case 'settings':
       return msg.demoActive && !state.demoActive ? sound('signIn') : [];
-    case 'net/lobbyMember':
+    case 'net/presence':
       return systemToast(state, msg) ? sound('signIn') : [];
+    case 'net/contactRequest':
+      return systemToast(state, msg) ? sound('message') : [];
     case 'net/nudge':
       return nudge();
     case 'net/message':

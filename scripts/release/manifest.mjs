@@ -4,7 +4,7 @@ export function toShippingManifest(dev) {
     name: 'kiro-live-messenger',
     displayName: 'Kiro Live Messenger',
     description:
-      'A retro desktop-messenger side panel for Kiro: your Kiro windows and workflow crew as live buddies, plus an opt-in global lounge with chat and Nudges.',
+      'A retro desktop-messenger side panel for Kiro: your Kiro windows and workflow crew as live buddies, plus opt-in private 1:1 contacts with chat and Nudges.',
     version: '1.0.0',
     publisher: 'savhascelik',
     license: 'MIT',

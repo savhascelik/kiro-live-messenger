@@ -2,8 +2,6 @@ export const PROTOCOL_VERSION = 1;
 export const STREAM_VERSION = 1;
 export const RELAY_URL = 'wss://livemessenger.flownie.com/ws';
 export const AUTH_CONTEXT = 'klm-auth-v1';
-export const LOBBY_ROOM_ID = 'waiting-on-kiro';
-export const LOBBY_ROOM_NAME = 'Waiting on Kiro Lounge';
 export const MAX_CHAT_CHARS = 280; // code points, after sanitizing
 export const MAX_CHAT_LINES = 6;
 export const MAX_RAW_TEXT_CHARS = 1120; // guard cap before sanitizing (4 x 280 UTF-16 units)
@@ -29,12 +27,13 @@ export const RESERVED_HANDLES: readonly string[] = [
   'null',
   'undefined',
 ];
-export const GUEST_PREFIX = 'guest'; // claimed handles may not start with it; guests are guest_xxxx
+export const GUEST_PREFIX = 'guest'; // claimed handles may not start with it (avoids look-alike system accounts)
 export const CHAT_RATE = { capacity: 5, refillMs: 2000 };
 export const FRAME_RATE = { capacity: 20, refillMs: 500 };
 export const SEARCH_RATE = { capacity: 5, refillMs: 6000 };
 export const CONNECT_RATE = { capacity: 10, refillMs: 6000 }; // new connections per IP
-export const CONTACT_REQUEST_RATE = { capacity: 10, refillMs: 360000 };
+export const CONTACT_REQUEST_RATE = { capacity: 5, refillMs: 720000 }; // 5 burst, then 1 per 12 min
+export const CONTACT_REQUEST_RESEND_MS = 86400000; // same sender to same target after a decline
 export const NUDGE_COOLDOWN_MS = 30000; // per sender and target
 export const NUDGE_RECEIVE_MIN_GAP_MS = 10000; // client side: max one shake per 10 s
 export const HELLO_TIMEOUT_MS = 10000;
@@ -43,7 +42,5 @@ export const IDLE_TIMEOUT_MS = 70000;
 export const MAX_CONNECTIONS_PER_IP = 8;
 export const MAX_CONNECTIONS_PER_IDENTITY = 4;
 export const MAX_CONTACTS = 200;
-export const MAX_LOBBY_MEMBERS = 500;
-export const LOBBY_BACKLOG = 30;
 export const MAX_SEARCH_RESULTS = 20;
 export const MAX_BAD_FRAMES = 3;

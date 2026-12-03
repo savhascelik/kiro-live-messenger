@@ -48,12 +48,10 @@ export function isHostToWebview(value: unknown): value is HostToWebview {
         return isPresenceList(v['contacts'], 200) && isHandleList(v['requestsIn']) && isHandleList(v['blocked']);
       case 'net/presence':
         return isUserPresence(v['user']);
-      case 'net/lobby':
-        return isPresenceList(v['members'], 500) && isArrayOf(v['backlog'], isChatMsg, 30);
-      case 'net/lobbyMember':
-        return isUserPresence(v['user']) && isBool(v['joined']);
       case 'net/message':
-        return isOneOf(v['channel'], ['lobby', 'dm'] as const) && isChatMsg(v['msg']) && isBool(v['own']);
+        return isChatMsg(v['msg']) && isBool(v['own']);
+      case 'ui/openContact':
+        return isHandle(v['handle']) && isOneOf(v['view'], ['chat', 'request'] as const);
       case 'net/nudge':
       case 'net/contactRequest':
         return isHandle(v['from']);

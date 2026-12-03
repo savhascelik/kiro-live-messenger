@@ -6,8 +6,8 @@ import type { Handlers } from '../src/panel/router';
 
 function spies() {
   const fns = () => ({
-    install: vi.fn(), update: vi.fn(), remove: vi.fn(), setMode: vi.fn(), optIn: vi.fn(), lobbyJoin: vi.fn(),
-    lobbyLeave: vi.fn(), claimHandle: vi.fn(), setPrefs: vi.fn(), setPersonalMessage: vi.fn(), sayLobby: vi.fn(),
+    install: vi.fn(), update: vi.fn(), remove: vi.fn(), setMode: vi.fn(), optIn: vi.fn(),
+    claimHandle: vi.fn(), setPrefs: vi.fn(), setPersonalMessage: vi.fn(),
     sendDm: vi.fn(), nudge: vi.fn(), search: vi.fn(), contactAdd: vi.fn(), contactRespond: vi.fn(),
     contactRemove: vi.fn(), block: vi.fn(), unblock: vi.fn(), set: vi.fn(), setDemo: vi.fn(),
     openSettings: vi.fn(), openExternal: vi.fn(),
@@ -17,8 +17,8 @@ function spies() {
     setup: { install: f.install, update: f.update, remove: f.remove },
     status: { setMode: f.setMode },
     net: {
-      optIn: f.optIn, lobbyJoin: f.lobbyJoin, lobbyLeave: f.lobbyLeave, claimHandle: f.claimHandle,
-      setPrefs: f.setPrefs, setPersonalMessage: f.setPersonalMessage, sayLobby: f.sayLobby, sendDm: f.sendDm,
+      optIn: f.optIn, claimHandle: f.claimHandle,
+      setPrefs: f.setPrefs, setPersonalMessage: f.setPersonalMessage, sendDm: f.sendDm,
       nudge: f.nudge, search: f.search, contactAdd: f.contactAdd, contactRespond: f.contactRespond,
       contactRemove: f.contactRemove, block: f.block, unblock: f.unblock,
     },
@@ -35,12 +35,9 @@ const cases: [WebviewToHost, string, unknown[]][] = [
   [{ type: 'setup/remove' }, 'remove', []],
   [{ type: 'status/setMode', mode: 'busy' }, 'setMode', ['busy']],
   [{ type: 'net/optIn' }, 'optIn', []],
-  [{ type: 'net/lobbyJoin' }, 'lobbyJoin', []],
-  [{ type: 'net/lobbyLeave' }, 'lobbyLeave', []],
   [{ type: 'net/claimHandle', handle: 'neo' }, 'claimHandle', ['neo']],
   [{ type: 'net/setPrefs', searchable: true, allowNudges: false }, 'setPrefs', [true, false]],
   [{ type: 'net/setPersonalMessage', text: 'hi' }, 'setPersonalMessage', ['hi']],
-  [{ type: 'net/sendLobby', text: 'yo' }, 'sayLobby', ['yo']],
   [{ type: 'net/sendDm', to: 'neo', text: 'yo' }, 'sendDm', ['neo', 'yo']],
   [{ type: 'net/nudge', to: 'neo' }, 'nudge', ['neo']],
   [{ type: 'net/search', query: 'ne' }, 'search', ['ne']],

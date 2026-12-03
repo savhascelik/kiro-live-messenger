@@ -1,7 +1,7 @@
 import type { ChatMsg, CrewBuddyView, SummaryCard, UserPresence } from '../src';
 
-export const presence: UserPresence = { handle: 'alice_1', status: 'online', pm: 'hi', guest: false, allowNudges: true };
-export const chatMsg: ChatMsg = { id: 'm1', from: 'alice_1', to: null, text: 'hello', at: 1000 };
+export const presence: UserPresence = { handle: 'alice_1', status: 'online', pm: 'hi', allowNudges: true };
+export const chatMsg: ChatMsg = { id: 'm1', from: 'alice_1', to: 'bob_22', text: 'hello', at: 1000 };
 export const buddy: CrewBuddyView = {
   id: 'window:e:\\repo', kind: 'window', displayName: 'Kiro @ repo', status: 'online', personalMessage: 'editing',
   typing: false, running: true, isSelf: false, workflowId: null, avatarSeed: 'repo', lastEventAt: 5,
@@ -13,7 +13,7 @@ export const summary: SummaryCard = {
 };
 export const settings = { sound: true, notifyKiroFinished: true, demoMode: 'auto' } as const;
 export const network = {
-  enabled: false, connection: 'disabled', handle: null, guest: false, searchable: false,
+  enabled: false, connection: 'disabled', handle: null, searchable: false,
   allowNudges: false, personalMessage: '', lastError: null,
 } as const;
 export const status = { mode: 'auto', effective: 'busy', anyRunning: false, network } as const;

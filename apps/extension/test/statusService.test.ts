@@ -3,7 +3,7 @@ import type { StatusMode } from '@kiro-live-messenger/protocol';
 import { FINISHED_MESSAGE, StatusService } from '../src/status/statusService';
 
 const network = {
-  enabled: false, connection: 'disabled' as const, handle: null, guest: false, searchable: false,
+  enabled: false, connection: 'disabled' as const, handle: null, searchable: false,
   allowNudges: false, personalMessage: '', lastError: null,
 };
 

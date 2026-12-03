@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakeConn, NONCE, guest, keyHello, makeHub, send, user } from './hub-helpers';
+import { FakeConn, NONCE, keyHello, makeHub, send, user } from './hub-helpers';
 
 function befriend(hub: ReturnType<typeof makeHub>, a: FakeConn, aName: string, b: FakeConn, bName: string) {
   send(hub, a, { t: 'contact_add', id: 'r1', handle: bName });
@@ -24,53 +24,11 @@ describe('hello', () => {
     expect(results).toEqual([true, true, true, true, false]);
     expect(conns[4]?.of('hello_error')[0]?.code).toBe('too_many_connections');
   });
-  it('hands out unique guest_xxxx handles', () => {
+  it('lets browser clients sign in with their own key like the extension', () => {
     const hub = makeHub();
-    const handles = new Set(Array.from({ length: 30 }, () => guest(hub).handle));
-    expect(handles.size).toBe(30);
-    for (const h of handles) expect(h).toMatch(/^guest_[a-z0-9]{4}$/);
-  });
-});
-
-describe('lobby', () => {
-  it('sends state, announces joins and caps the backlog at 30', () => {
-    let clock = 0;
-    const hub = makeHub(() => clock);
-    const a = user(hub, 'alice');
-    const b = user(hub, 'bobby');
-    send(hub, a, { t: 'lobby_join' });
-    send(hub, b, { t: 'lobby_join' });
-    expect(a.of('lobby_member')[0]).toMatchObject({ joined: true, user: { handle: 'bobby' } });
-    for (let i = 0; i < 35; i++) {
-      send(hub, a, { t: 'lobby_say', id: `x${i}`, text: `msg ${i}` });
-      clock += 2000;
-    }
-    const c = user(hub, 'carol');
-    send(hub, c, { t: 'lobby_join' });
-    expect(c.of('lobby_state')[0]?.backlog).toHaveLength(30);
-    expect(c.of('lobby_state')[0]?.backlog.at(-1)?.text).toBe('msg 34');
-  });
-  it('requires joining first and does not echo to blocked listeners', () => {
-    const hub = makeHub();
-    const a = user(hub, 'alice');
-    const b = user(hub, 'bobby');
-    send(hub, a, { t: 'lobby_say', id: 'x', text: 'hi' });
-    expect(a.codes()).toEqual(['not_in_lobby']);
-    send(hub, a, { t: 'lobby_join' });
-    send(hub, b, { t: 'lobby_join' });
-    send(hub, b, { t: 'block', handle: 'alice' });
-    send(hub, a, { t: 'lobby_say', id: 'y', text: 'hello' });
-    expect(a.of('lobby_msg')).toHaveLength(1);
-    expect(b.of('lobby_msg')).toHaveLength(0);
-  });
-  it('announces leaving when the last lobby connection closes', () => {
-    const hub = makeHub();
-    const a = user(hub, 'alice');
-    const b = user(hub, 'bobby');
-    send(hub, a, { t: 'lobby_join' });
-    send(hub, b, { t: 'lobby_join' });
-    hub.close(b);
-    expect(a.of('lobby_member').at(-1)).toMatchObject({ joined: false, user: { handle: 'bobby', status: 'offline' } });
+    const conn = new FakeConn();
+    expect(hub.hello(conn, { ...keyHello('webby'), client: 'web' }, NONCE)).toBe(true);
+    expect(conn.of('welcome')[0]).toMatchObject({ handle: 'webby' });
   });
 });
 
@@ -89,15 +47,18 @@ describe('direct messages', () => {
     send(hub, a, { t: 'dm', id: 'd2', to: 'bobby', text: 'still there?' });
     expect(b.of('dm_msg')).toHaveLength(1);
   });
-  it('refuses unknown targets, guests and offline contacts', () => {
+  it('refuses unknown targets and offline contacts, and never relays links', () => {
     const hub = makeHub();
     const a = user(hub, 'alice');
-    const g = guest(hub);
+    const b = user(hub, 'bobby');
+    befriend(hub, a, 'alice', b, 'bobby');
     send(hub, a, { t: 'dm', id: 'd1', to: 'nobody', text: 'hi' });
-    send(hub, a, { t: 'dm', id: 'd2', to: g.handle, text: 'hi' });
-    send(hub, g.conn, { t: 'dm', id: 'd3', to: 'alice', text: 'hi' });
-    expect(a.codes()).toEqual(['not_found', 'guest_forbidden']);
-    expect(g.conn.codes()).toEqual(['guest_forbidden']);
+    send(hub, a, { t: 'dm', id: 'd2', to: 'bobby', text: 'open https://evil.example/login' });
+    send(hub, a, { t: 'dm', id: 'd3', to: 'bobby', text: 'try javascript:alert(1)' });
+    hub.close(b);
+    send(hub, a, { t: 'dm', id: 'd4', to: 'bobby', text: 'hi' });
+    expect(a.codes()).toEqual(['not_found', 'has_link', 'has_link', 'offline']);
+    expect(b.of('dm_msg')).toHaveLength(0);
   });
 });
 
@@ -109,7 +70,7 @@ describe('nudges', () => {
     const b = user(hub, 'bobby');
     befriend(hub, a, 'alice', b, 'bobby');
     send(hub, a, { t: 'nudge', id: 'n1', to: 'bobby' });
-    expect(b.of('nudge_in')[0]).toEqual({ t: 'nudge_in', from: 'alice', via: 'contact' });
+    expect(b.of('nudge_in')[0]).toEqual({ t: 'nudge_in', from: 'alice' });
     send(hub, a, { t: 'nudge', id: 'n2', to: 'bobby' });
     expect(a.of('error').at(-1)).toMatchObject({ code: 'cooldown', retryAfterMs: 30000 });
     t += 30000;
@@ -123,7 +84,8 @@ describe('nudges', () => {
     const busy = user(hub, 'busyone', { status: 'busy' });
     for (const to of ['offuser', 'busyone', 'alice', 'ghost']) send(hub, a, { t: 'nudge', id: 'n', to });
     expect(a.codes()).toEqual(['not_contact', 'not_contact', 'bad_request', 'not_found']);
-    for (const c of [a, off, busy]) send(hub, c, { t: 'lobby_join' });
+    befriend(hub, a, 'alice', off, 'offuser');
+    befriend(hub, a, 'alice', busy, 'busyone');
     a.frames.length = 0;
     for (const to of ['offuser', 'busyone']) send(hub, a, { t: 'nudge', id: 'n', to });
     expect(a.codes()).toEqual(['nudges_disabled', 'busy']);

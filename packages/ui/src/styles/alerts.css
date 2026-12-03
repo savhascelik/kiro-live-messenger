@@ -166,6 +166,16 @@
   gap: 8px;
   padding: 7px 8px 8px;
 }
+.klm-toast-body.is-link {
+  cursor: pointer;
+}
+.klm-toast-body.is-link:hover .klm-toast-text b {
+  text-decoration: underline;
+}
+.klm-toast-message .klm-toast-frame,
+.klm-toast-request .klm-toast-frame {
+  background: linear-gradient(135deg, #ffffff 0%, #ffe39a 50%, #f2b632 100%);
+}
 .klm-toast-frame {
   display: inline-flex;
   padding: 2px;

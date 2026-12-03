@@ -8,8 +8,8 @@ const HELLO_ERRORS = [
   'key_has_other_handle', 'too_many_connections', 'hello_timeout',
 ] as const;
 const RELAY_ERRORS = [
-  'bad_request', 'rate_limited', 'cooldown', 'empty', 'too_long', 'looks_like_code', 'not_found', 'offline',
-  'busy', 'nudges_disabled', 'not_contact', 'not_in_lobby', 'guest_forbidden', 'contact_limit',
+  'bad_request', 'rate_limited', 'cooldown', 'empty', 'too_long', 'looks_like_code', 'has_link', 'not_found', 'offline',
+  'busy', 'nudges_disabled', 'not_contact', 'contact_limit',
 ] as const;
 
 const handles = (v: unknown) => isArrayOf(v, isHandle, 200);
@@ -20,10 +20,10 @@ function build(v: Record<string, unknown>): ServerFrame | null {
     case 'challenge':
       return v['v'] === 1 && isBase64Url(v['nonce'], 43) ? { t: 'challenge', v: 1, nonce: v['nonce'] } : null;
     case 'welcome':
-      return isHandle(v['handle']) && isBool(v['guest']) && isNum(v['serverTime']) &&
+      return isHandle(v['handle']) && isNum(v['serverTime']) &&
         presences(v['contacts'], 200) && handles(v['requestsIn']) && handles(v['blocked'])
         ? {
-            t: 'welcome', handle: v['handle'], guest: v['guest'], serverTime: v['serverTime'],
+            t: 'welcome', handle: v['handle'], serverTime: v['serverTime'],
             contacts: v['contacts'], requestsIn: v['requestsIn'], blocked: v['blocked'],
           }
         : null;
@@ -37,21 +37,10 @@ function build(v: Record<string, unknown>): ServerFrame | null {
         : null;
     case 'contact_request':
       return isHandle(v['from']) ? { t: 'contact_request', from: v['from'] } : null;
-    case 'lobby_state':
-      return presences(v['members'], 500) && isArrayOf(v['backlog'], isChatMsg, 30)
-        ? { t: 'lobby_state', members: v['members'], backlog: v['backlog'] }
-        : null;
-    case 'lobby_member':
-      return isUserPresence(v['user']) && isBool(v['joined'])
-        ? { t: 'lobby_member', user: v['user'], joined: v['joined'] }
-        : null;
-    case 'lobby_msg':
     case 'dm_msg':
-      return isChatMsg(v['msg']) ? { t: v['t'], msg: v['msg'] } : null;
+      return isChatMsg(v['msg']) ? { t: 'dm_msg', msg: v['msg'] } : null;
     case 'nudge_in':
-      return isHandle(v['from']) && isOneOf(v['via'], ['lobby', 'contact'] as const)
-        ? { t: 'nudge_in', from: v['from'], via: v['via'] }
-        : null;
+      return isHandle(v['from']) ? { t: 'nudge_in', from: v['from'] } : null;
     case 'search_results':
       return isMsgId(v['id']) && presences(v['results'], 20)
         ? { t: 'search_results', id: v['id'], results: v['results'] }

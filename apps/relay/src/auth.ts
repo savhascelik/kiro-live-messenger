@@ -7,7 +7,6 @@ type KeyHello = Extract<ClientFrame, { t: 'hello' }>;
 /** Checks handle syntax and the Ed25519 signature over the challenge. Returns an error code or null. */
 export function verifyKeyHello(frame: KeyHello, nonce: string): HelloErrorCode | null {
   const auth = frame.auth;
-  if (auth.kind !== 'key') return null;
   if (!HANDLE_PATTERN.test(auth.handle)) return 'handle_invalid';
   if (isReservedHandle(auth.handle)) return 'handle_reserved';
   try {

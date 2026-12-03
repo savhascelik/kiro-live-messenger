@@ -1,13 +1,13 @@
 # Kiro Live Messenger
 
-A retro desktop-messenger side panel for Kiro, inspired by mid-2000s desktop messengers. Your Kiro windows and workflow subagents show up as buddies, and an opt-in global lounge lets you chat and Nudge other developers while Kiro works.
+A retro desktop-messenger side panel for Kiro, inspired by mid-2000s desktop messengers. Your Kiro windows and workflow subagents show up as buddies, and opt-in private contacts let you chat 1:1 and Nudge other developers while Kiro works.
 
 Live showcase: https://livemessenger.flownie.com
 
 ## Groups
 
 - **Local Kiro Crew** (offline, default): each Kiro window and each workflow subagent session is a buddy with live status, a typing indicator, Nudge on failing tests and a summary card on Stop.
-- **Global lounge** (opt-in): @handle claimed with an Ed25519 key, directory search (hidden by default), contacts, shared lounge chat and Nudges.
+- **Private contacts** (opt-in): @handle claimed with an Ed25519 key, directory search (hidden by default), mutual contact requests, and 1:1 chat and Nudges between accepted contacts only. Links are refused and messages are never stored.
 
 ## Privacy
 

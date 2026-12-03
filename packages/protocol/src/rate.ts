@@ -39,6 +39,11 @@ export class CooldownMap {
     private readonly maxEntries = 10000,
   ) {}
 
+  /** True while `key` is cooling down; does not record a hit. */
+  active(key: string): boolean {
+    const prev = this.hits.get(key);
+    return prev !== undefined && this.now() - prev < this.ms;
+  }
   hit(key: string): TakeResult {
     const t = this.now();
     const prev = this.hits.get(key);

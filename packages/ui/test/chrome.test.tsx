@@ -70,10 +70,13 @@ describe('status strip', () => {
     expect(q('.klm-strip-mode')?.textContent).toBe('Live Hook');
   });
 
-  it('is locked to Demo on the showcase', () => {
-    const { q, emit } = mount('showcase');
+  it('also switches on the showcase, where live is labelled Live', () => {
+    const { q, emit, port } = mount('showcase');
     emit(init(true));
-    expect((q('.klm-strip-mode') as HTMLButtonElement | null)?.disabled).toBe(true);
+    act(() => q('.klm-strip-mode')?.click());
+    expect(port.posted).toContainEqual({ type: 'settings/setDemo', value: 'off' });
+    emit({ type: 'settings', settings: { sound: false, notifyKiroFinished: true, demoMode: 'off' }, demoActive: false });
+    expect(q('.klm-strip-mode')?.textContent).toBe('Live');
   });
 });
 

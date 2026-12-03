@@ -125,19 +125,24 @@ describe('MessengerApp', () => {
     expect(port.posted).toEqual([{ type: 'ready' }]);
     const send = (m: HostToWebview): void => act(() => port.emit(m));
     send({ type: 'status', status: { ...status({ enabled: false, handle: null, connection: 'disabled' }), effective: 'busy' } });
-    act(() => button(h, 'Lounge').click());
+    act(() => button(h, 'Contacts').click());
     act(() => button(h, 'Turn on network').click());
     expect(port.posted).toContainEqual({ type: 'net/optIn' });
   });
 
-  it('renders the focus shield when busy and the lounge when online', () => {
+  it('has only Crew and Contacts tabs and opens a chat from a clicked alert', () => {
     const port = fakePort();
     const h = mount(<MessengerApp port={port} surface="webview" />);
-    act(() => button(h, 'Lounge').click());
-    act(() => port.emit({ type: 'status', status: { ...status(), effective: 'busy' } }));
-    expect(h.textContent).toContain('Focus shield is on');
+    const tabs = [...h.querySelectorAll('[role="tab"]')].map((b) => b.textContent);
+    expect(tabs).toEqual(['Crew', 'Contacts']);
     act(() => port.emit({ type: 'status', status: status() }));
-    expect(h.textContent).toContain('Waiting on Kiro Lounge');
+    act(() => port.emit({ type: 'net/contacts', contacts: [], requestsIn: ['amy'], blocked: [] }));
+    act(() => port.emit({ type: 'net/message', own: false, msg: { id: 'm1', from: 'bob', to: 'me', text: 'ping', at: 1 } }));
+    expect(h.querySelector('.klm-tab .klm-badge')?.textContent).toBe('2');
+    const card = [...h.querySelectorAll<HTMLElement>('.klm-toast-body.is-link')].find((el) => el.textContent?.includes('@bob'));
+    act(() => card?.click());
+    expect(h.querySelector('.klm-chat-head')?.textContent).toContain('@bob');
+    expect(h.textContent).toContain('ping');
   });
 
   it('shows the demo ribbon and the finished banner', () => {

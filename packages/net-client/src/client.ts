@@ -18,20 +18,6 @@ export class RelayClient extends RelayConnection {
     this.sendIfConnected({ t: 'prefs', searchable: prefs.searchable, allowNudges: prefs.allowNudges });
   }
 
-  joinLobby(): void {
-    this.lobbyWanted = true;
-    this.sendIfConnected({ t: 'lobby_join' });
-  }
-
-  leaveLobby(): void {
-    this.lobbyWanted = false;
-    this.sendIfConnected({ t: 'lobby_leave' });
-  }
-
-  sayLobby(text: string): boolean {
-    return this.request(this.guard.prepareChat(text), (id, v) => ({ t: 'lobby_say', id, text: v }));
-  }
-
   sendDm(to: string, text: string): boolean {
     return this.request(this.guard.prepareChat(text), (id, v) => ({ t: 'dm', id, to, text: v }));
   }

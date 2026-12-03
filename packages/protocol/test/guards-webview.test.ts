@@ -12,9 +12,9 @@ const host: [string, object, object][] = [
   ['status', { type: 'status', status }, { type: 'status', status: { ...status, mode: 'dnd' } }],
   ['net/contacts', { type: 'net/contacts', contacts: [presence], requestsIn: ['bob_22'], blocked: [] }, { type: 'net/contacts', contacts: [presence], requestsIn: ['Bob!'], blocked: [] }],
   ['net/presence', { type: 'net/presence', user: presence }, { type: 'net/presence', user: { ...presence, status: 'away' } }],
-  ['net/lobby', { type: 'net/lobby', members: [presence], backlog: [chatMsg] }, { type: 'net/lobby', members: [presence] }],
-  ['net/lobbyMember', { type: 'net/lobbyMember', user: presence, joined: true }, { type: 'net/lobbyMember', user: presence, joined: 'yes' }],
-  ['net/message', { type: 'net/message', channel: 'dm', msg: chatMsg, own: false }, { type: 'net/message', channel: 'room', msg: chatMsg, own: false }],
+  ['net/message', { type: 'net/message', msg: chatMsg, own: false }, { type: 'net/message', msg: { ...chatMsg, to: null }, own: false }],
+  ['ui/openContact', { type: 'ui/openContact', handle: 'bob_22', view: 'chat' }, { type: 'ui/openContact', handle: 'bob_22', view: 'lounge' }],
+  ['net/lobby', { type: 'net/message', msg: chatMsg, own: false }, { type: 'net/lobby', members: [presence], backlog: [chatMsg] }],
   ['net/nudge', { type: 'net/nudge', from: 'alice_1' }, { type: 'net/nudge', from: 'A' }],
   ['net/contactRequest', { type: 'net/contactRequest', from: 'alice_1' }, { type: 'net/contactRequest' }],
   ['net/searchResults', { type: 'net/searchResults', query: 'al', results: [presence] }, { type: 'net/searchResults', query: long, results: [] }],
@@ -39,7 +39,7 @@ const wv: [object, object][] = [
   [{ type: 'net/claimHandle', handle: '@alice' }, { type: 'net/claimHandle', handle: 'x'.repeat(33) }],
   [{ type: 'net/setPrefs', searchable: true, allowNudges: false }, { type: 'net/setPrefs', searchable: 1, allowNudges: false }],
   [{ type: 'net/setPersonalMessage', text: 'hi' }, { type: 'net/setPersonalMessage', text: 'x'.repeat(161) }],
-  [{ type: 'net/sendLobby', text: 'hi' }, { type: 'net/sendLobby', text: '' }],
+  [{ type: 'net/sendDm', to: 'bob_22', text: 'hi' }, { type: 'net/sendLobby', text: 'hi' }],
   [{ type: 'net/sendDm', to: 'bob_22', text: 'hi' }, { type: 'net/sendDm', to: 'B', text: 'hi' }],
   [{ type: 'net/nudge', to: 'bob_22' }, { type: 'net/nudge' }],
   [{ type: 'net/search', query: 'al' }, { type: 'net/search', query: long }],
@@ -58,7 +58,7 @@ describe('isWebviewToHost', () => {
     expect(isWebviewToHost(bad)).toBe(false);
   });
   it('accepts every no-payload message', () => {
-    for (const type of ['net/optIn', 'net/lobbyJoin', 'net/lobbyLeave', 'setup/remove', 'setup/update', 'openSettings']) {
+    for (const type of ['net/optIn', 'setup/remove', 'setup/update', 'openSettings']) {
       expect(isWebviewToHost({ type })).toBe(true);
     }
   });

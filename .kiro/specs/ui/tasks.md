@@ -9,6 +9,6 @@ Owner: ui track, worktree `.worktrees/ui`, branch `track/ui`. Directories: `pack
 - [ ] 5. Components: chrome, status, crew, net, setup folders; `app/MessengerApp.tsx`, `app/useEffectsRunner.ts`, `ErrorBoundary`; component tests. _Req 2-14, AC 3, 4_
 - [ ] 6. Demo: `demo/script.ts`, `demo/engine.ts`, `demo/withDemo.ts` with tests. _Req 16, 17, AC 6_
 - [ ] 7. `webview/main.tsx`, `index.ts`, `build.mjs` producing `dist/webview/`. _AC 10_
-- [ ] 8. Showcase: `lobby/lobbyClient.ts`, `host/showcaseHost.ts`, page components, `index.html`, `favicon.svg`, `showcase.css`, `build.mjs`; tests. _Req 18-20, AC 9, 10_
+- [x] 8. Showcase: `lobby/lobbyClient.ts`, `lobby/relayClient.ts`, `lobby/webIdentity.ts`, `host/showcaseHost.ts`, `host/attention.ts`, page components, `index.html`, `favicon.svg`, `showcase.css`, `build.mjs`; tests. _Req 18-20, AC 9, 10_
 - [ ] 9. Manual check: build showcase and serve it with a locally built relay if available (`SHOWCASE_DIR=apps/showcase/dist`), otherwise open `dist/index.html` from a static server; output to `.agents/logs/`.
 - [ ] 10. `npm run typecheck`, `npm run test`, `npm run build` pass for `-w packages/ui` and `-w apps/showcase`; `npm run audit` clean; commit on `track/ui`. _AC 11_

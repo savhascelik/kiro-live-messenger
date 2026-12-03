@@ -1,6 +1,6 @@
 # Kiro Live Messenger relay
 
-Lightweight Node WebSocket relay for the global lobby. It also serves the built web showcase over HTTP. All limits are enforced here; nothing but handles, public keys, preferences and contact lists is stored, and message text is never persisted or logged.
+Lightweight Node WebSocket relay for private 1:1 contacts (requests, chat and Nudges between accepted contacts only; there is no public room). It also serves the built web showcase over HTTP. All limits are enforced here; nothing but handles, public keys, preferences and contact lists is stored, and message text is never persisted or logged.
 
 ## Run with Docker
 

@@ -5,6 +5,7 @@ export * from './status';
 export * from './relay';
 export * from './webview';
 export * from './sanitize';
+export * from './links';
 export * from './redact';
 export * from './rate';
 export * from './mapping';

@@ -23,7 +23,7 @@ import '../styles/effects.css';
 import '../styles/alerts.css';
 import { AppContext } from './context';
 import type { AppCtx } from './context';
-import { ContactsTab, CrewTab, LoungeTab } from './Tabs';
+import { ContactsTab, CrewTab } from './Tabs';
 import { useEffectsRunner } from './useEffectsRunner';
 import { useSignIn } from './useSignIn';
 
@@ -59,7 +59,7 @@ export function MessengerApp({ port, surface }: { port: HostPort; surface: Surfa
           <Tabs />
           <NoticeBar />
           <div className="klm-content">
-            <ErrorBoundary key={tab}>{tab === 'crew' ? <CrewTab /> : tab === 'lounge' ? <LoungeTab /> : <ContactsTab />}</ErrorBoundary>
+            <ErrorBoundary key={tab}>{tab === 'crew' ? <CrewTab /> : <ContactsTab />}</ErrorBoundary>
           </div>
           <StatusStrip />
           {signIn.active ? <SigningIn name={state.status?.network.handle ? `@${state.status.network.handle}` : state.selfName || 'Kiro'} onSkip={signIn.skip} /> : null}

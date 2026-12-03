@@ -20,10 +20,10 @@ export function buddy(over: Partial<CrewBuddyView> = {}): CrewBuddyView {
 }
 
 export function user(handle: string, over: Partial<UserPresence> = {}): UserPresence {
-  return { handle, status: 'online', pm: '', guest: false, allowNudges: true, ...over };
+  return { handle, status: 'online', pm: '', allowNudges: true, ...over };
 }
 
-export function msg(id: string, from: string, to: string | null, text = 'hi', at = 1): ChatMsg {
+export function msg(id: string, from: string, to: string, text = 'hi', at = 1): ChatMsg {
   return { id, from, to, text, at };
 }
 
@@ -36,7 +36,6 @@ export function status(over: Partial<StatusState['network']> = {}, mode: StatusS
       enabled: true,
       connection: 'connected',
       handle: 'me',
-      guest: false,
       searchable: false,
       allowNudges: false,
       personalMessage: '',

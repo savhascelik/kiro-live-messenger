@@ -36,6 +36,21 @@ describe('sanitizeChatText', () => {
   });
 });
 
+describe('links and protocol schemes', () => {
+  it.each([
+    'go to http://x.test/login', 'HTTPS://bank.example', 'www.example.org', 'see example.com', 'bit.ly',
+    'javascript:alert(1)', 'data:text/html,hi', 'vscode://ext/install', 'command:workbench.action.quit',
+    'file:///etc/passwd', 'kiro://open', 'mailto:a@b.c', 'evil.example/login', 'host.example:8080/x', '10.0.0.1',
+    'login-help\uFF0Ecom', '\uFF48\uFF54\uFF54\uFF50\uFF53://x', 'example [.] com', 'example dot com', 'ms-settings:privacy',
+  ])('refuses %j in chat and personal messages', (text) => {
+    expect(sanitizeChatText(text)).toEqual({ ok: false, reason: 'has_link' });
+    expect(sanitizePersonalMessage(text)).toEqual({ ok: false, reason: 'has_link' });
+  });
+  it.each(['waiting on Node.js tests', 'data: almost done', 'ratio 3.5 to 1', 'lunch at 12:30', 'e.g. later', 'v1.2.3 shipped'])(
+    'keeps prose %j',
+    (text) => expect(sanitizeChatText(text).ok).toBe(true),
+  );
+});
 describe('sanitizePersonalMessage', () => {
   it('flattens newlines and allows empty', () => {
     expect(sanitizePersonalMessage('a\nb')).toEqual({ ok: true, text: 'a b' });

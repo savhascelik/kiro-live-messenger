@@ -1,16 +1,14 @@
 import type { CooldownMap, TokenBucket } from '@kiro-live-messenger/protocol';
-import type { ChatMsg, PresenceStatus, RelayErrorCode, ServerFrame } from '@kiro-live-messenger/protocol';
+import type { PresenceStatus, RelayErrorCode, ServerFrame } from '@kiro-live-messenger/protocol';
 import type { Logger } from '../log';
 import type { Store, UserRecord } from '../store/types';
 import type { Conn } from '../ws/connection';
 
 export interface OnlineUser {
   handle: string;
-  guest: boolean;
-  /** Live record: the stored one for registered users, a session-only one for guests. */
+  /** The stored record. Every user signs in with a key, so every record is persisted. */
   rec: UserRecord;
   connections: Set<Conn>;
-  lobbyConns: Set<Conn>;
   status: PresenceStatus;
   pm: string;
   chat: TokenBucket;
@@ -18,23 +16,26 @@ export interface OnlineUser {
   contact: TokenBucket;
 }
 
+/**
+ * Hub state. Messages are relayed in memory only: there is no public room, no backlog and
+ * nothing about a message is ever written to disk.
+ */
 export interface HubContext {
   store: Store;
   now(): number;
   logger: Logger;
   users: Map<string, OnlineUser>;
-  backlog: ChatMsg[];
   nudgeCooldown: CooldownMap;
+  /** `sender>target` after a declined request, so a declined sender cannot spam new requests. */
+  declined: CooldownMap;
 }
 
 export function recOf(ctx: HubContext, handle: string): UserRecord | undefined {
   return ctx.users.get(handle)?.rec ?? ctx.store.byHandle(handle);
 }
 
-/** Mutates a record and schedules persistence for registered users. */
+/** Mutates a record and schedules persistence. */
 export function mutate(ctx: HubContext, handle: string, fn: (r: UserRecord) => void): void {
-  const online = ctx.users.get(handle);
-  if (online?.guest) return fn(online.rec);
   ctx.store.update(handle, fn);
 }
 
@@ -44,10 +45,6 @@ export function blockedEither(ctx: HubContext, a: string, b: string): boolean {
 
 export function mutual(ctx: HubContext, a: string, b: string): boolean {
   return Boolean(recOf(ctx, a)?.contacts.includes(b) && recOf(ctx, b)?.contacts.includes(a));
-}
-
-export function inLobby(u: OnlineUser): boolean {
-  return u.lobbyConns.size > 0;
 }
 
 export function sendAll(u: OnlineUser | undefined, frame: ServerFrame): void {

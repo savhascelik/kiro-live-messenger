@@ -7,8 +7,6 @@ const DEMO = ['auto', 'on', 'off'] as const;
 const SIMPLE = new Set([
   'ready',
   'net/optIn',
-  'net/lobbyJoin',
-  'net/lobbyLeave',
   'setup/install',
   'setup/remove',
   'setup/update',
@@ -33,8 +31,6 @@ export function isWebviewToHost(value: unknown): value is WebviewToHost {
         return isBool(v['searchable']) && isBool(v['allowNudges']);
       case 'net/setPersonalMessage':
         return isStr(v['text'], 0, 160);
-      case 'net/sendLobby':
-        return isStr(v['text'], 1, MAX_RAW_TEXT_CHARS);
       case 'net/sendDm':
         return isHandle(v['to']) && isStr(v['text'], 1, MAX_RAW_TEXT_CHARS);
       case 'net/nudge':
