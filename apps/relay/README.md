@@ -11,7 +11,7 @@ docker build -f apps/relay/Dockerfile -t kiro-live-messenger-relay:1.0.0 .
 docker run -d --restart unless-stopped -p 8080:8080 -v klm-data:/data kiro-live-messenger-relay:1.0.0
 ```
 
-Put it behind a TLS reverse proxy that forwards `wss://live.flownie.com/ws` (and the HTTP site) to port 8080, and set `TRUST_PROXY=1` so the client IP comes from `X-Forwarded-For`.
+Put it behind a TLS reverse proxy that forwards `wss://live.flownie.com/ws` (and the HTTP site) to port 8080, and set `TRUST_PROXY=1` so the client IP comes from the rightmost `X-Forwarded-For` entry, which the proxy must append (never forward a client-supplied header unchanged without appending).
 
 ## Configuration
 
@@ -22,7 +22,7 @@ Put it behind a TLS reverse proxy that forwards `wss://live.flownie.com/ws` (and
 | `SHOWCASE_DIR` | `./public` | Built showcase served for `GET`/`HEAD` |
 | `RELAY_DATA_DIR` | `./.data` | Holds `users.json` (handles, keys, prefs, contacts, blocks) |
 | `ALLOWED_ORIGINS` | `https://live.flownie.com,http://localhost:8080,http://127.0.0.1:8080` | Origins allowed to open `/ws`; also used for the CSP `connect-src` |
-| `TRUST_PROXY` | `0` | `1` reads the client IP from `X-Forwarded-For` |
+| `TRUST_PROXY` | `0` | `1` reads the client IP from the rightmost `X-Forwarded-For` entry |
 | `LOG_LEVEL` | `info` | `info`, `warn` or `error` |
 
 An invalid value prints `config error: <VAR> <reason>` and exits with code 1.

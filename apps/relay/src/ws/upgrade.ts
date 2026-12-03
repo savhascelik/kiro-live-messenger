@@ -21,8 +21,9 @@ interface IpState {
 export function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   if (trustProxy) {
     const xff = req.headers['x-forwarded-for'];
-    const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
-    if (first) return first;
+    // The proxy appends the real peer address on the right; left entries are client-controlled.
+    const last = (Array.isArray(xff) ? xff.join(',') : xff)?.split(',').pop()?.trim();
+    if (last) return last;
   }
   return req.socket.remoteAddress ?? 'unknown';
 }
@@ -53,11 +54,14 @@ export function createUpgradeHandler(options: UpgradeOptions, logger: Logger) {
       return refuse(socket, 429, 'Too Many Requests', 'ip_limit');
     }
     state.open++;
+    let released = false;
+    socket.once('close', () => {
+      if (released) return;
+      released = true;
+      const s = perIp.get(ip);
+      if (s) s.open = Math.max(0, s.open - 1);
+    });
     wss.handleUpgrade(req, socket, head, (ws) => {
-      ws.on('close', () => {
-        const s = perIp.get(ip);
-        if (s) s.open = Math.max(0, s.open - 1);
-      });
       options.onSocket(ws, ip);
     });
   }
