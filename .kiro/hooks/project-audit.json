@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Project audit: 250-line limit, privacy and webview rules",
+      "description": "Starts the repository audit in the background and writes .agents/reports/audit.json. Prints nothing, always exits 0.",
+      "trigger": "Stop",
+      "timeout": 15,
+      "action": { "type": "command", "command": "node scripts/audit/run-audits.mjs --hook" }
+    }
+  ]
+}

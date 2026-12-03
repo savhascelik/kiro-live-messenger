@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify on stop: typecheck and tests",
+      "description": "When sources changed, starts a detached typecheck and test run and writes .agents/reports/verify.json. Prints nothing, always exits 0. Set KLM_DEV_HOOKS_OFF=1 to disable.",
+      "trigger": "Stop",
+      "timeout": 15,
+      "action": { "type": "command", "command": "node scripts/hooks/verify-on-stop.mjs" }
+    }
+  ]
+}
