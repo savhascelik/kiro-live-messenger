@@ -1,0 +1,98 @@
+@keyframes klm-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  10% {
+    transform: translate(-6px, 2px);
+  }
+  20% {
+    transform: translate(6px, -2px);
+  }
+  30% {
+    transform: translate(-5px, -3px);
+  }
+  40% {
+    transform: translate(5px, 3px);
+  }
+  50% {
+    transform: translate(-6px, 1px);
+  }
+  60% {
+    transform: translate(6px, -1px);
+  }
+  70% {
+    transform: translate(-4px, 2px);
+  }
+  80% {
+    transform: translate(4px, -2px);
+  }
+  90% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+@keyframes klm-flash {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  40% {
+    box-shadow: inset 0 0 0 4px #ffb400;
+  }
+}
+
+@keyframes klm-slide {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes klm-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.klm-shake {
+  animation: klm-shake 600ms linear;
+}
+
+.klm-flash {
+  animation: klm-flash 600ms linear;
+}
+
+.klm-typing {
+  color: var(--klm-accent);
+  font-style: italic;
+}
+
+.klm-dot {
+  animation: klm-blink 1.2s infinite;
+}
+
+.klm-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.klm-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .klm-shake,
+  .klm-toast,
+  .klm-dot {
+    animation: none;
+  }
+}

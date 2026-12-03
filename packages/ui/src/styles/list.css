@@ -1,0 +1,110 @@
+.klm-group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 2px 4px;
+  font-weight: 700;
+  color: var(--klm-accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.klm-buddy,
+.klm-contact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.klm-buddy:hover,
+.klm-contact:hover {
+  background: #dbe8fa;
+}
+
+.klm-buddy-text,
+.klm-contact-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.klm-contact-main {
+  display: block;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.klm-buddy-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.klm-buddy-pm {
+  display: block;
+  color: var(--klm-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.klm-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+}
+
+.klm-member {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.klm-requests li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.klm-requests span {
+  flex: 1;
+}
+
+.klm-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.klm-search form {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.klm-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.klm-privacy {
+  margin-top: 8px;
+  border: 1px solid var(--klm-border);
+  border-radius: 4px;
+}
+
+.klm-privacy label {
+  display: block;
+  padding: 2px 0;
+}

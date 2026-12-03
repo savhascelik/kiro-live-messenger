@@ -1,0 +1,79 @@
+.klm-lounge,
+.klm-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.klm-room {
+  color: var(--klm-accent);
+}
+
+.klm-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.klm-messages {
+  max-height: 260px;
+  min-height: 80px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid var(--klm-border);
+  border-radius: 4px;
+}
+
+.klm-msg {
+  margin-bottom: 6px;
+}
+
+.klm-msg-from {
+  font-weight: 700;
+  color: var(--klm-accent);
+}
+
+.klm-msg-own .klm-msg-from {
+  color: var(--klm-good);
+}
+
+.klm-msg-time {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--klm-muted);
+}
+
+.klm-msg-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.klm-composer textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 4px;
+  color: var(--klm-ink);
+  border: 1px solid var(--klm-border);
+  border-radius: 4px;
+}
+
+.klm-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.klm-counter {
+  flex: 1;
+  font-size: 11px;
+  color: var(--klm-muted);
+}
+
+.klm-reason {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--klm-bad);
+}
