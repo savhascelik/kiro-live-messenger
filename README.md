@@ -40,3 +40,5 @@ Release scripts live in `scripts/release/`. Specs and steering rules are in `.ki
 ## License
 
 MIT. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+
+An independent, open-source community extension built for Kiro IDE — not affiliated with or endorsed by AWS.
