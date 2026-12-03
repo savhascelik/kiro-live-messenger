@@ -15,9 +15,10 @@ import type { Logger } from '../log';
 import type { Store, UserRecord } from '../store/types';
 import type { Conn, Hello } from '../ws/connection';
 import * as contacts from './contacts';
+import { broadcastDirectory } from './directory';
 import { directMessage } from './direct';
 import { nudge } from './nudge';
-import { broadcastPresence, presenceView, sendContacts } from './presence';
+import { broadcastPresence, presenceView } from './presence';
 import type { HubContext, OnlineUser } from './state';
 
 export interface HubDeps {
@@ -73,6 +74,7 @@ export class Hub {
       contacts: rec.contacts.map((h) => presenceView(this.ctx, h)), requestsIn: rec.requestsIn, blocked: rec.blocked,
     });
     broadcastPresence(this.ctx, user);
+    broadcastDirectory(this.ctx);
     return true;
   }
 
@@ -85,11 +87,13 @@ export class Hub {
         const pm = sanitizePersonalMessage(frame.pm);
         u.status = frame.status;
         u.pm = pm.ok ? pm.text : '';
-        return broadcastPresence(ctx, u);
+        broadcastPresence(ctx, u);
+        return broadcastDirectory(ctx);
       }
       case 'prefs':
         ctx.store.update(u.handle, (r) => void ((r.searchable = frame.searchable), (r.allowNudges = frame.allowNudges)));
-        return broadcastPresence(ctx, u);
+        broadcastPresence(ctx, u);
+        return broadcastDirectory(ctx);
       case 'dm': return directMessage(ctx, u, conn, frame.id, frame.to, frame.text);
       case 'nudge': return nudge(ctx, u, conn, frame.id, frame.to);
       case 'search': return contacts.search(ctx, u, conn, frame.id, frame.query);
@@ -114,7 +118,7 @@ export class Hub {
       const other = this.ctx.users.get(h);
       if (other?.rec.contacts.includes(u.handle)) for (const c of other.connections) c.send({ t: 'presence', user: offline });
     }
-    sendContacts(this.ctx, u.handle);
+    broadcastDirectory(this.ctx);
   }
 
   private reject(conn: Conn, code: HelloErrorCode): false {

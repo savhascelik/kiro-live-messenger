@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../app/context';
 import type { Toast } from '../../state/types';
 import { Avatar } from '../../svg/Avatar';
-import { CloseIcon } from '../../svg/icons';
 import { KiroGhost } from '../../svg/KiroGhost';
 
 export const TOAST_MS = 4500;
 export const TOAST_LEAVE_MS = 260;
 
-/** A slide-up system alert in the bottom corner, with a Luna title bar and a framed avatar. */
+/** Miniature 2005 glossy Luna popup alert in the bottom-right corner. */
 function ToastCard({ toast, onDone, onOpen }: { toast: Toast; onDone: (id: number) => void; onOpen: (t: Toast) => void }) {
   const [leaving, setLeaving] = useState(false);
   const doneRef = useRef(onDone);
@@ -24,10 +23,10 @@ function ToastCard({ toast, onDone, onOpen }: { toast: Toast; onDone: (id: numbe
   return (
     <div className={`klm-toast klm-toast-${toast.kind}${leaving ? ' is-leaving' : ''}`} role="status">
       <div className="klm-toast-title">
-        <KiroGhost size={12} />
+        <KiroGhost size={13} />
         <span>Kiro Live Messenger</span>
-        <button type="button" className="klm-icon-btn" aria-label="Dismiss" onClick={() => onDone(toast.id)}>
-          <CloseIcon />
+        <button type="button" className="klm-toast-close" aria-label="Dismiss" onClick={() => onDone(toast.id)}>
+          ×
         </button>
       </div>
       <div
@@ -38,7 +37,7 @@ function ToastCard({ toast, onDone, onOpen }: { toast: Toast; onDone: (id: numbe
         onKeyDown={toast.open ? (e) => (e.key === 'Enter' || e.key === ' ') && onOpen(toast) : undefined}
       >
         <span className="klm-toast-frame">
-          <Avatar seed={toast.seed} size={36} />
+          <Avatar seed={toast.seed} size={32} />
         </span>
         <span className="klm-toast-text">
           <b>{toast.name}</b>

@@ -47,12 +47,16 @@ describe('sign-in screen', () => {
     expect(q('.klm-signin')).toBeNull();
   });
 
-  it('replays when the status leaves Appear Offline', () => {
+  it('replays when the status leaves Appear Offline or when ui/panelShown arrives', () => {
     const { q, emit, advance } = mount();
     advance(SIGN_IN_MS + 10);
     emit({ type: 'status', status: { ...status({ enabled: false, handle: null, connection: 'disabled' }), effective: 'offline' } });
     expect(q('.klm-signin')).toBeNull();
     emit({ type: 'status', status: { ...status({ enabled: false, handle: null, connection: 'disabled' }), effective: 'busy' } });
+    expect(q('.klm-signin')).not.toBeNull();
+    advance(SIGN_IN_MS + 10);
+    expect(q('.klm-signin')).toBeNull();
+    emit({ type: 'ui/panelShown' });
     expect(q('.klm-signin')).not.toBeNull();
   });
 });

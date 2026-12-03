@@ -1,3 +1,4 @@
+import { MAX_DIRECTORY_USERS } from '../limits';
 import type { HostToWebview } from '../webview';
 import {
   isChatMsg,
@@ -46,12 +47,16 @@ export function isHostToWebview(value: unknown): value is HostToWebview {
         return isStatusState(v['status']);
       case 'net/contacts':
         return isPresenceList(v['contacts'], 200) && isHandleList(v['requestsIn']) && isHandleList(v['blocked']);
+      case 'net/directory':
+        return isPresenceList(v['users'], MAX_DIRECTORY_USERS);
       case 'net/presence':
         return isUserPresence(v['user']);
       case 'net/message':
         return isChatMsg(v['msg']) && isBool(v['own']);
       case 'ui/openContact':
         return isHandle(v['handle']) && isOneOf(v['view'], ['chat', 'request'] as const);
+      case 'ui/panelShown':
+        return true;
       case 'net/nudge':
       case 'net/contactRequest':
         return isHandle(v['from']);

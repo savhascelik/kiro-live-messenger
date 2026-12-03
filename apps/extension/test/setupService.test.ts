@@ -16,7 +16,7 @@ function make(over: Partial<SetupDeps> = {}) {
     homeDir: os.homedir(), version: '1.0.0', isTrusted: () => true, readRecorder: async () => RECORDER,
     run: async () => 'v22.1.0\n', state, log: silentLog, publish: () => undefined,
     notice: (_l, code) => void notices.push(code), showInfo: vi.fn(async () => undefined),
-    revealPanel: vi.fn(), onInstallChanged: vi.fn(), ...over,
+    revealPanel: vi.fn(), onInstallChanged: vi.fn(), pollMs: 0, ...over,
   };
   return { svc: new SetupService(deps), deps, notices, state };
 }
@@ -88,5 +88,33 @@ describe('SetupService', () => {
     expect(second.svc.installStatus()).toBe('outdated');
     expect(second.deps.showInfo).toHaveBeenCalledTimes(1);
     await make({ readRecorder: async () => Buffer.from('// recorder v2\n'), state: first.state }).svc.init();
+  });
+
+  it('detects hook install and removal from another window via periodic disk check without Reload Window', async () => {
+    vi.useFakeTimers();
+    try {
+      const winA = make();
+      const winB = make({ pollMs: 3000 });
+      await winA.svc.init();
+      await winB.svc.init();
+      expect(winB.svc.installStatus()).toBe('missing');
+      const callsBefore = (winB.deps.onInstallChanged as ReturnType<typeof vi.fn>).mock.calls.length;
+
+      vi.advanceTimersByTime(3000);
+      expect(winB.deps.onInstallChanged).toHaveBeenCalledTimes(callsBefore);
+
+      await winA.svc.install();
+      vi.advanceTimersByTime(3000);
+      expect(winB.svc.installStatus()).toBe('current');
+      expect(winB.deps.onInstallChanged).toHaveBeenLastCalledWith('current');
+
+      await winA.svc.remove();
+      vi.advanceTimersByTime(3000);
+      expect(winB.svc.installStatus()).toBe('missing');
+      expect(winB.deps.onInstallChanged).toHaveBeenLastCalledWith('missing');
+      winB.svc.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

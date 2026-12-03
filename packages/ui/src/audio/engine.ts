@@ -70,9 +70,10 @@ export function createSoundEngine(deps: { createContext: () => AudioContextLike 
   const envelope = (c: AudioContextLike, note: Note, t: number): NodeLike & { gain: ParamLike } => {
     const g = c.createGain();
     const peak = Math.min(note.gain, MAX_GAIN);
+    const attack = note.attack ?? ATTACK;
     g.gain.setValueAtTime(FLOOR, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + ATTACK);
-    g.gain.exponentialRampToValueAtTime(FLOOR, t + Math.max(note.dur, ATTACK * 2));
+    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(FLOOR, t + Math.max(note.dur, attack * 2));
     return g;
   };
 

@@ -21,10 +21,12 @@ export interface SetupDeps {
   showInfo(message: string, action?: string): PromiseLike<string | undefined>;
   revealPanel(): void;
   onInstallChanged(status: InstallStatus): void;
+  pollMs?: number;
 }
 
 const REVEALED = 'klm.revealed';
 const UPDATE_OFFERED = 'klm.updateOfferedFor';
+const DEFAULT_POLL_MS = 3000;
 
 /** Owns the hook install lifecycle. Nothing is written before an explicit install or update. */
 export class SetupService {
@@ -32,6 +34,8 @@ export class SetupService {
   private nodeVersion: string | null = null;
   private nodeOk: boolean | null = null;
   private working = false;
+  private disposed = false;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
   private lastInstall: InstallStatus = 'missing';
 
   constructor(private readonly deps: SetupDeps) {}
@@ -60,6 +64,7 @@ export class SetupService {
     }
     await this.checkNodeOnce();
     this.refresh();
+    this.startPolling();
     if (this.deps.isTrusted() && this.deps.state.get(REVEALED) !== true) {
       await this.deps.state.update(REVEALED, true);
       this.deps.revealPanel();
@@ -73,11 +78,23 @@ export class SetupService {
 
   /** Recomputes the install status and publishes the state. */
   refresh(): void {
-    this.lastInstall = this.recorder
-      ? getInstallStatus({ homeDir: this.deps.homeDir, recorderSource: this.recorder })
-      : 'missing';
+    this.lastInstall = this.computeInstall();
     this.deps.publish(this.state());
     this.deps.onInstallChanged(this.lastInstall);
+  }
+
+  /** Checks disk and calls refresh() only when another window installed or removed the hook. */
+  checkDisk(): void {
+    if (this.working || !this.recorder) return;
+    if (this.computeInstall() !== this.lastInstall) this.refresh();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
   }
 
   async install(): Promise<void> {
@@ -119,6 +136,17 @@ export class SetupService {
       this.working = false;
       this.refresh();
     }
+  }
+
+  private computeInstall(): InstallStatus {
+    return this.recorder ? getInstallStatus({ homeDir: this.deps.homeDir, recorderSource: this.recorder }) : 'missing';
+  }
+
+  private startPolling(): void {
+    const ms = this.deps.pollMs ?? DEFAULT_POLL_MS;
+    if (this.disposed || this.pollTimer !== null || ms <= 0) return;
+    this.pollTimer = setInterval(() => this.checkDisk(), ms);
+    this.pollTimer.unref?.();
   }
 
   private setWorking(working: boolean): void {

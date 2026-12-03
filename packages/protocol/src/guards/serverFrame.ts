@@ -1,4 +1,4 @@
-import { MAX_SERVER_FRAME_BYTES } from '../limits';
+import { MAX_DIRECTORY_USERS, MAX_SERVER_FRAME_BYTES } from '../limits';
 import type { ServerFrame } from '../relay';
 import { isArrayOf, isBase64Url, isBool, isHandle, isMsgId, isNum, isObject, isOneOf, isStr, utf8Bytes } from './kit';
 import { isChatMsg, isUserPresence } from './shared';
@@ -35,6 +35,8 @@ function build(v: Record<string, unknown>): ServerFrame | null {
       return presences(v['contacts'], 200) && handles(v['requestsIn']) && handles(v['blocked'])
         ? { t: 'contacts', contacts: v['contacts'], requestsIn: v['requestsIn'], blocked: v['blocked'] }
         : null;
+    case 'directory':
+      return presences(v['users'], MAX_DIRECTORY_USERS) ? { t: 'directory', users: v['users'] } : null;
     case 'contact_request':
       return isHandle(v['from']) ? { t: 'contact_request', from: v['from'] } : null;
     case 'dm_msg':

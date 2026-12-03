@@ -111,6 +111,13 @@
           "description": "Your status mode. Every window follows it.",
           "scope": "application"
         },
+        "kiroLiveMessenger.status.personalMessage": {
+          "type": "string",
+          "default": "",
+          "maxLength": 80,
+          "description": "Your personal message shown under your @handle to accepted contacts.",
+          "scope": "application"
+        },
         "kiroLiveMessenger.network.enabled": {
           "type": "boolean",
           "default": false,

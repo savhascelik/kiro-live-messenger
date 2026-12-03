@@ -27,6 +27,8 @@ export function isWebviewToHost(value: unknown): value is WebviewToHost {
         return isOneOf(v['mode'], MODES);
       case 'net/claimHandle':
         return isStr(v['handle'], 1, 32);
+      case 'net/signIn':
+        return isStr(v['handle'], 1, 32) && isBool(v['searchable']) && isBool(v['allowNudges']);
       case 'net/setPrefs':
         return isBool(v['searchable']) && isBool(v['allowNudges']);
       case 'net/setPersonalMessage':

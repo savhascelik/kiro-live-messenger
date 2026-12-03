@@ -119,15 +119,43 @@ describe('SetupCard', () => {
 });
 
 describe('MessengerApp', () => {
-  it('posts ready once and shows the opt-in card while the network is off', () => {
+  it('posts ready once and signs in with one step via SignInCard', () => {
     const port = fakePort();
     const h = mount(<MessengerApp port={port} surface="webview" />);
     expect(port.posted).toEqual([{ type: 'ready' }]);
     const send = (m: HostToWebview): void => act(() => port.emit(m));
-    send({ type: 'status', status: { ...status({ enabled: false, handle: null, connection: 'disabled' }), effective: 'busy' } });
+    send({ type: 'status', status: { ...status({ enabled: false, handle: 'saved_me', connection: 'disabled' }), effective: 'busy' } });
     act(() => button(h, 'Contacts').click());
-    act(() => button(h, 'Turn on network').click());
-    expect(port.posted).toContainEqual({ type: 'net/optIn' });
+    expect(h.textContent).toContain('Sign in to Kiro Live Messenger');
+    const input = h.querySelector('input[aria-label="Handle"]') as HTMLInputElement;
+    expect(input.value).toBe('saved_me');
+    const boxes = [...h.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(boxes.map((b) => b.checked)).toEqual([false, true]);
+    type(input, '@Neo_01');
+    act(() => boxes[0]?.click());
+    act(() => button(h, 'Sign In').click());
+    expect(port.posted).toContainEqual({ type: 'net/signIn', handle: 'neo_01', searchable: true, allowNudges: true });
+  });
+
+  it('defaults Online Developers visibility on in showcase SignInCard and renders live Online Developers directory', () => {
+    const scPort = fakePort();
+    const sc = mount(<MessengerApp port={scPort} surface="showcase" />);
+    act(() => button(sc, 'Contacts').click());
+    const scBoxes = [...sc.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(scBoxes.map((b) => b.checked)).toEqual([true, true]);
+    act(() => root?.unmount());
+
+    const port = fakePort();
+    const h = mount(<MessengerApp port={port} surface="webview" />);
+    act(() => port.emit({ type: 'status', status: status() }));
+    act(() => port.emit({ type: 'net/directory', users: [{ handle: 'trin', status: 'online', pm: 'building', allowNudges: true }] }));
+    act(() => button(h, 'Contacts').click());
+    expect(h.textContent).toContain('Online Developers (1)');
+    expect(h.textContent).toContain('@trin');
+    expect(h.textContent).toContain('building');
+    act(() => button(h, '+ Add').click());
+    expect(port.posted).toContainEqual({ type: 'net/contactAdd', handle: 'trin' });
+    expect(button(h, 'Requested').disabled).toBe(true);
   });
 
   it('has only Crew and Contacts tabs and opens a chat from a clicked alert', () => {

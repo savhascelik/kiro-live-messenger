@@ -6,7 +6,7 @@ export interface OrbitPoint {
   depth: number;
 }
 
-export const ORBIT = { cx: 60, cy: 44, rx: 34, ry: 11, periodMs: 1400 };
+export const ORBIT = { cx: 60, cy: 46, rx: 34, ry: 11, periodMs: 1300 };
 
 /**
  * Positions of the two Kiro twins at time `t`: they share one ellipse (a circle seen at a

@@ -34,16 +34,18 @@ export function MessengerApp({ port, surface }: { port: HostPort; surface: Surfa
   const root = useRef<HTMLDivElement | null>(null);
   const runner = useEffectsRunner(root, state.settings.sound);
   const signIn = useSignIn(state.status?.effective, state.status?.network.connection);
+  const playSignIn = signIn.play;
 
   useEffect(() => {
     const unsubscribe = port.subscribe((msg) => {
       const now = Date.now();
+      if (msg.type === 'ui/panelShown') playSignIn();
       runner.run(effectsFor(msg, stateRef.current, runner.lastShakeAt(), now));
       send({ kind: 'host', msg, at: now });
     });
     port.post({ type: 'ready' });
     return unsubscribe;
-  }, [port, runner]);
+  }, [port, runner, playSignIn]);
 
   const post = useCallback((msg: WebviewToHost) => port.post(msg), [port]);
   const dispatch = useCallback((ui: UiAction) => send({ kind: 'ui', ui }), []);

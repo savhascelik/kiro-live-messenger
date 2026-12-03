@@ -5,10 +5,12 @@ import { resolveDemoActive } from '../src/demo';
 const get = (values: Record<string, unknown>) => (key: string) => values[key];
 
 describe('readSettings', () => {
-  it('defaults keep the network off', () => {
+  it('defaults keep the network off and personalMessage empty', () => {
     const s = readSettings(get({}));
-    expect(s).toMatchObject({ mode: 'auto', sound: true, notifyKiroFinished: true, demoMode: 'auto', invalidServerUrl: false });
+    expect(s).toMatchObject({ mode: 'auto', personalMessage: '', sound: true, notifyKiroFinished: true, demoMode: 'auto', invalidServerUrl: false });
     expect(s.network).toEqual({ enabled: false, serverUrl: 'wss://livemessenger.flownie.com/ws', searchable: false, allowNudges: false });
+    expect(readSettings(get({ [SETTING.personalMessage]: '  shipping  ' })).personalMessage).toBe('shipping');
+    expect(readSettings(get({ [SETTING.personalMessage]: 'https://evil.example' })).personalMessage).toBe('');
   });
 
   it('falls back on invalid values and flags a bad URL', () => {

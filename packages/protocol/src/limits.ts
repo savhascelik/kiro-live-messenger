@@ -43,4 +43,5 @@ export const MAX_CONNECTIONS_PER_IP = 8;
 export const MAX_CONNECTIONS_PER_IDENTITY = 4;
 export const MAX_CONTACTS = 200;
 export const MAX_SEARCH_RESULTS = 20;
+export const MAX_DIRECTORY_USERS = 40;
 export const MAX_BAD_FRAMES = 3;

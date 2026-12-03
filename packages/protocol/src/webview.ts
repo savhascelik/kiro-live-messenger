@@ -42,10 +42,13 @@ export type HostToWebview =
   | { type: 'crew/event'; event: CrewUiEvent }
   | { type: 'status'; status: StatusState }
   | { type: 'net/contacts'; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
+  | { type: 'net/directory'; users: UserPresence[] }
   | { type: 'net/presence'; user: UserPresence }
   | { type: 'net/message'; msg: ChatMsg; own: boolean }
   /** Host asks the panel to open a contact's chat or pending request (from an IDE notification). */
   | { type: 'ui/openContact'; handle: string; view: 'chat' | 'request' }
+  /** Host notifies the webview that the Messenger side panel was just revealed. */
+  | { type: 'ui/panelShown' }
   | { type: 'net/nudge'; from: string }
   | { type: 'net/contactRequest'; from: string }
   | { type: 'net/searchResults'; query: string; results: UserPresence[] }
@@ -54,6 +57,7 @@ export type HostToWebview =
 export type WebviewToHost =
   | { type: 'ready' }
   | { type: 'net/optIn' }
+  | { type: 'net/signIn'; handle: string; searchable: boolean; allowNudges: boolean }
   | { type: 'setup/install' }
   | { type: 'setup/remove' }
   | { type: 'setup/update' }

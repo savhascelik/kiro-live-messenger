@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EffectiveStatus, NetworkState } from '@kiro-live-messenger/protocol';
 
-export const SIGN_IN_MS = 1400;
+export const SIGN_IN_MS = 1300;
 
 /** True when the status change should replay the sign-in screen: leaving offline, or the relay connecting. */
 export function signInTriggered(

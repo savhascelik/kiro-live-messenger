@@ -3,6 +3,7 @@ import { useApp } from '../../app/context';
 import { Avatar } from '../../svg/Avatar';
 import { ChatView } from './ChatView';
 import { ContactRow } from './ContactRow';
+import { OnlineDirectory } from './OnlineDirectory';
 import { PrivacyToggles } from './PrivacyToggles';
 import { SearchBox } from './SearchBox';
 
@@ -45,6 +46,7 @@ export function ContactsView() {
         ))}
       </ul>
       {contacts.length === 0 ? <p className="klm-empty">No contacts yet. Search for a @handle and send a request.</p> : null}
+      <OnlineDirectory />
       {blocked.length > 0 ? (
         <section>
           <h4>Blocked</h4>

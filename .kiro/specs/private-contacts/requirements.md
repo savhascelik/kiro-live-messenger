@@ -9,7 +9,7 @@ The public "Waiting on Kiro Lounge" room is removed for moderation and safety re
 ### Contacts only
 
 1. THE product SHALL offer exactly two panel tabs: Crew (local Kiro windows and agents) and Contacts.
-2. THE relay SHALL NOT offer any public room, member list, backlog or broadcast message.
+2. THE relay SHALL NOT offer any public chat room, chat backlog or broadcast chat message; online users who opt into `"Show me in Online Developers list"` SHALL appear in the live Online Developers directory (up to 40 online non-contact, non-blocked users) so developers can send mutual contact requests.
 3. THE relay SHALL deliver a 1:1 message or a Nudge only between mutually accepted contacts; IF the sender is not a mutual contact, THEN THE relay SHALL answer `not_contact` and deliver nothing.
 4. IF either side blocked the other, THEN THE relay SHALL drop messages, Nudges and contact requests without telling the sender, and THE blocked user SHALL NOT be able to place a new request.
 5. WHEN a contact request repeats a pending request, THE relay SHALL acknowledge it without notifying the target again.
@@ -33,15 +33,15 @@ The public "Waiting on Kiro Lounge" room is removed for moderation and safety re
 14. WHEN the extension activates, THE extension SHALL send `init` only after the real hook install status is known, so an installed hook never shows a demo alert.
 15. WHILE Demo Mode is off, THE panel SHALL show no demo buddy, summary, alert or timer; WHEN Demo Mode turns off, all of them SHALL disappear at once.
 16. THE Demo Mode SHALL never simulate or touch the network.
-17. THE bottom strip SHALL switch Demo and Live in the extension and in the showcase; in the showcase, going live or opting in SHALL end the demo, and turning the demo on SHALL disconnect.
-18. IN auto mode, THE extension SHALL use Demo Mode only while the hook is not installed at all.
+17. THE bottom strip SHALL switch Demo and Live in the extension and in the showcase; in the showcase, going live SHALL end the demo and either auto-connect a stored handle or present the single-step `SignInCard`, and turning the demo on SHALL disconnect.
+18. IN auto mode, THE extension SHALL use Demo Mode only while the hook is not installed at all, and SHALL detect hook install/removal across open windows without reloading.
 
 ### Alerts
 
-19. WHEN a 1:1 message from a contact arrives, a contact request arrives, or an accepted contact comes online, THE panel SHALL show a slide-up alert with a sound, and clicking it SHALL open that contact's chat or request in the Contacts tab.
+19. WHEN a 1:1 message from a contact arrives, a contact request arrives, or an accepted contact comes online, THE panel SHALL show a glossy Luna slide-up alert with a sound, and clicking it SHALL open that contact's chat or request in the Contacts tab.
 20. THE Contacts tab SHALL show a badge with unread messages plus pending requests.
-21. WHEN a 1:1 message or contact request arrives while the panel is hidden or the window is not focused, THE extension SHALL show an IDE notification whose "Open Chat" or "View Request" action focuses the panel and opens that contact.
-22. WHEN a Nudge from an accepted contact arrives while `allowNudges` is on and the panel is hidden, THE extension SHALL reveal the panel and then deliver the Nudge so the shake is visible.
+21. ACROSS multiple open Kiro windows, ONLY a single leader window SHALL raise IDE alerts or auto-reveal the panel; WHEN a 1:1 message or contact request arrives at the leader window while the panel is hidden and the window is focused, THE extension SHALL reveal the Messenger panel so the Luna slide-up alert and chime play directly inside Kiro; WHEN the leader window is not focused, THE extension SHALL show at most one IDE notification whose "Open Chat" or "View Request" action focuses the panel and opens that contact.
+22. WHEN a Nudge from an accepted contact arrives at the leader window while `allowNudges` is on and the panel is hidden, THE extension SHALL reveal the panel and then deliver the Nudge (~220 ms delay) so the shake is visible.
 23. WHEN a message, request or Nudge arrives while the showcase tab is hidden, THE showcase SHALL blink the tab title and, if the visitor granted permission, show a browser notification.
 
 ## Acceptance criteria

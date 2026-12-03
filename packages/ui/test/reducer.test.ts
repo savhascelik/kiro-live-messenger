@@ -67,10 +67,14 @@ describe('reduceHost', () => {
     expect(s.net.unread.bob).toBeUndefined();
   });
 
-  it('updates contact presence', () => {
+  it('updates contact presence and stores/wipes the live directory on offline reset', () => {
     let s = host(fresh(), { type: 'net/contacts', contacts: [user('bob')], requestsIn: [], blocked: [] });
+    s = host(s, { type: 'net/directory', users: [user('amy')] });
+    expect(s.net.directory.map((u) => u.handle)).toEqual(['amy']);
     s = host(s, { type: 'net/presence', user: user('bob', { status: 'busy' }) });
     expect(s.net.contacts[0]?.status).toBe('busy');
+    s = host(s, { type: 'status', status: { ...status(), effective: 'offline' } });
+    expect(s.net.directory).toEqual([]);
   });
 
   it('turns notices into sentences and handles contact requests and search', () => {

@@ -1,45 +1,11 @@
 import { normalizeHandle, sanitizePersonalMessage, serverFrameToWebview } from '@kiro-live-messenger/protocol';
-import type {
-  ConnectionState,
-  EffectiveStatus,
-  HostToWebview,
-  NetworkState,
-  NoticeCode,
-  ServerFrame,
-} from '@kiro-live-messenger/protocol';
-import type { IdentityStore, RelayClient, RelayClientEvent, RelayClientOptions } from '@kiro-live-messenger/net-client';
-import type { Settings } from '../config';
-import type { Logger } from '../log';
+import type { ConnectionState, HostToWebview, NetworkState, NoticeCode, ServerFrame } from '@kiro-live-messenger/protocol';
+import type { RelayClientEvent } from '@kiro-live-messenger/net-client';
 import { askConsent } from './consent';
-import type { ConsentDeps } from './consent';
+import type { NetDeps, RelayClientLike } from './netTypes';
 
-export type RelayClientLike = Pick<
-  RelayClient,
-  | 'connect' | 'disconnect' | 'on' | 'setStatus' | 'setPrefs' | 'sendDm'
-  | 'nudge' | 'search' | 'addContact' | 'respondContact' | 'removeContact' | 'block' | 'unblock' | 'searchQuery'
->;
+export type { NetDeps, RelayClientLike } from './netTypes';
 
-export interface NetDeps {
-  version: string;
-  settings(): Settings;
-  effective(): EffectiveStatus;
-  identityStore: IdentityStore & { clear(): Promise<void> };
-  createClient(options: Omit<RelayClientOptions, 'createSocket'>): RelayClientLike;
-  post(msg: HostToWebview): void;
-  memento: { get(key: string): unknown; update(key: string, value: unknown): PromiseLike<void> };
-  consent: ConsentDeps;
-  enableNetwork(): PromiseLike<void>;
-  writePrefs(searchable: boolean, allowNudges: boolean): PromiseLike<void>;
-  confirmReset(): PromiseLike<boolean>;
-  viewVisible(): boolean;
-  onUnread(count: number): void;
-  onState(): void;
-  /** Optional IDE alerts; returns true when it delivers the webview messages itself. */
-  alerts?: { onFrame(frame: ServerFrame, self: string | null, msgs: HostToWebview[]): boolean };
-  log: Logger;
-}
-
-const PM_KEY = 'klm.personalMessage';
 const FATAL: readonly NoticeCode[] = [
   'handle_taken', 'handle_invalid', 'handle_reserved', 'key_has_other_handle', 'bad_signature', 'bad_version',
 ];
@@ -50,6 +16,7 @@ export class NetService {
   private unsubscribe: (() => void) | null = null;
   private handle: string | null = null;
   private pending: string | null = null;
+  private pmOverride: { value: string; base: string } | null = null;
   private connection: ConnectionState = 'disabled';
   private lastError: NoticeCode | null = null;
   private connKey = '';
@@ -59,12 +26,27 @@ export class NetService {
   constructor(private readonly deps: NetDeps) {}
 
   async init(): Promise<void> {
+    await this.reloadIdentity();
+  }
+
+  /** Reloads identity from SecretStorage so handle claim/reset in another window syncs immediately. */
+  async reloadIdentity(): Promise<void> {
     try {
-      this.handle = (await this.deps.identityStore.load())?.handle ?? null;
+      const stored = await this.deps.identityStore.load();
+      if (stored === null) {
+        this.handle = this.pending = this.lastError = null;
+      } else if (stored.handle !== null) {
+        this.handle = stored.handle;
+        if (this.pending === stored.handle) this.pending = null;
+        this.lastError = null;
+      } else {
+        this.handle = null;
+      }
     } catch {
       this.deps.log.warn('identity_store_failed');
     }
     this.evaluate();
+    this.deps.onState();
   }
 
   networkState(): NetworkState {
@@ -89,13 +71,14 @@ export class NetService {
       this.drop();
       return this.deps.onState();
     }
+    const pm = this.personalMessage();
     const connKey = `${handle}|${s.network.serverUrl}`;
-    const liveKey = `${effective}|${s.network.searchable}|${s.network.allowNudges}`;
+    const liveKey = `${effective}|${s.network.searchable}|${s.network.allowNudges}|${pm}`;
     const prefs = { searchable: s.network.searchable, allowNudges: s.network.allowNudges };
     if (this.client && connKey === this.connKey) {
       if (liveKey === this.liveKey) return;
       this.liveKey = liveKey;
-      this.client.setStatus(effective, this.personalMessage());
+      this.client.setStatus(effective, pm);
       this.client.setPrefs(prefs);
       return;
     }
@@ -103,17 +86,25 @@ export class NetService {
     this.connKey = connKey;
     this.liveKey = liveKey;
     const client = this.deps.createClient({
-      url: s.network.serverUrl,
-      version: this.deps.version,
-      identityStore: this.deps.identityStore,
-      now: Date.now,
-      random: Math.random,
-      setTimeout: (fn, ms) => setTimeout(fn, ms),
-      clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout),
+      url: s.network.serverUrl, version: this.deps.version, identityStore: this.deps.identityStore,
+      now: Date.now, random: Math.random,
+      setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout),
     });
     this.client = client;
     this.unsubscribe = client.on((e) => this.onEvent(e));
-    void client.connect({ handle, status: effective, pm: this.personalMessage(), prefs });
+    void client.connect({ handle, status: effective, pm, prefs });
+  }
+
+  /** Single-step Sign-In card consent: writes settings + prefs and connects immediately. */
+  async signIn(raw: string, searchable: boolean, allowNudges: boolean): Promise<void> {
+    const handle = normalizeHandle(raw);
+    if (!handle) return this.notice('invalid_handle');
+    this.lastError = null;
+    this.pending = handle;
+    await this.deps.enableNetwork();
+    await this.deps.writePrefs(searchable, allowNudges);
+    this.evaluate();
+    this.deps.onState();
   }
 
   async claimHandle(raw: string): Promise<void> {
@@ -150,9 +141,15 @@ export class NetService {
   setPersonalMessage(text: string): void {
     const result = sanitizePersonalMessage(text);
     if (!result.ok) return this.notice(result.reason);
-    void this.deps.memento.update(PM_KEY, result.text);
+    const override = { value: result.text, base: this.deps.settings().personalMessage };
+    this.pmOverride = override;
     this.client?.setStatus(this.deps.effective() === 'online' ? 'online' : 'busy', result.text);
     this.deps.onState();
+    void Promise.resolve(this.deps.writePersonalMessage(result.text)).finally(() => {
+      if (this.pmOverride === override) this.pmOverride = null;
+      this.evaluate();
+      this.deps.onState();
+    });
   }
 
   sendDm(to: string, text: string): void { this.use((c) => c.sendDm(to, text)); }
@@ -169,9 +166,7 @@ export class NetService {
     this.deps.onUnread(0);
   }
 
-  dispose(): void {
-    this.drop();
-  }
+  dispose(): void { this.drop(); }
 
   private use(fn: (client: RelayClientLike) => unknown): void {
     if (this.client) fn(this.client);
@@ -179,8 +174,9 @@ export class NetService {
   }
 
   private personalMessage(): string {
-    const v = this.deps.memento.get(PM_KEY);
-    return typeof v === 'string' ? v : '';
+    const cur = this.deps.settings().personalMessage;
+    if (this.pmOverride && cur !== this.pmOverride.base) this.pmOverride = null;
+    return this.pmOverride ? this.pmOverride.value : cur;
   }
 
   private drop(): void {
@@ -208,8 +204,7 @@ export class NetService {
     }
     if (e.state === 'error' && e.lastError && FATAL.includes(e.lastError)) {
       this.notice(e.lastError);
-      this.pending = null;
-      this.handle = null;
+      this.pending = this.handle = null;
       const keep = this.lastError;
       this.drop();
       this.lastError = keep;

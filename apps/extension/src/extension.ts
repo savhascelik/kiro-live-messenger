@@ -10,8 +10,9 @@ import { resolveDemoActive } from './demo';
 import { createHandlers } from './handlers';
 import { createLogger } from './log';
 import { NetAlerts } from './net/alerts';
-import { SecretIdentityStore } from './net/secretIdentityStore';
+import { IDENTITY_KEY, SecretIdentityStore } from './net/secretIdentityStore';
 import { NetService } from './net/netService';
+import { WindowLeader } from './net/windowLeader';
 import { PanelBridge } from './panel/bridge';
 import { MessengerViewProvider, VIEW_ID } from './panel/provider';
 import { routeWebviewMessage } from './panel/router';
@@ -23,14 +24,12 @@ const HOMEPAGE = 'https://livemessenger.flownie.com';
 const REPOSITORY = 'https://github.com/savhascelik/kiro-live-messenger';
 let crew: CrewService | null = null;
 let net: NetService | null = null;
+let setupSvc: SetupService | null = null;
+let windowLeader: WindowLeader | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
   const channel = vscode.window.createOutputChannel('Kiro Live Messenger', { log: true });
-  const log = createLogger({
-    info: (m) => channel.info(m),
-    warn: (m) => channel.warn(m),
-    error: (m) => channel.error(m),
-  });
+  const log = createLogger({ info: (m) => channel.info(m), warn: (m) => channel.warn(m), error: (m) => channel.error(m) });
   const version = String((context.extension.packageJSON as { version?: unknown }).version ?? '1.0.0');
   const homeDir = os.homedir();
   const folder = vscode.workspace.workspaceFolders?.[0];
@@ -40,9 +39,13 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.getConfiguration(SECTION).update(key, value, vscode.ConfigurationTarget.Global);
   const showInfo = (message: string, action?: string) =>
     action ? vscode.window.showInformationMessage(message, action) : vscode.window.showInformationMessage(message);
+
+  const leader = new WindowLeader({ homeDir, focused: () => vscode.window.state.focused });
+  leader.init();
+  windowLeader = leader;
+
   const bridge = new PanelBridge({
-    log,
-    now: Date.now,
+    log, now: Date.now,
     setTimeout: (fn, ms) => setTimeout(fn, ms),
     clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout),
   });
@@ -57,7 +60,6 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(bar, channel);
 
   let initSent = false;
-  /** The first call sends `init` once the real install status is known; later calls send `settings`. */
   const postSettings = (): void => {
     const s = settings();
     const ui = { sound: s.sound, notifyKiroFinished: s.notifyKiroFinished, demoMode: s.demoMode };
@@ -68,37 +70,25 @@ export function activate(context: vscode.ExtensionContext): void {
   };
 
   const status: StatusService = new StatusService({
-    now: Date.now,
-    mode: settings().mode,
-    bar,
-    network: () => net!.networkState(),
-    isFocused: () => vscode.window.state.focused,
-    notifyEnabled: () => settings().notifyKiroFinished,
-    post,
-    showInfo,
-    openPanel,
-    writeMode: (mode) => write(SETTING.mode, mode),
-    onEffective: () => net?.evaluate(),
+    now: Date.now, mode: settings().mode, bar, network: () => net!.networkState(),
+    isFocused: () => vscode.window.state.focused, notifyEnabled: () => settings().notifyKiroFinished,
+    post, showInfo, openPanel, writeMode: (mode) => write(SETTING.mode, mode), onEffective: () => net?.evaluate(),
   });
   const provider = new MessengerViewProvider({
-    extensionUri: context.extensionUri,
-    bridge,
-    log,
+    extensionUri: context.extensionUri, bridge, log,
     onMessage: (msg) => routeWebviewMessage(msg, handlers),
     onVisible: () => {
       net?.onViewVisible();
       status.setUnread(0);
       provider.setBadge(0);
+      post({ type: 'ui/panelShown' });
     },
   });
   const netService = new NetService({
-    version,
-    settings,
-    effective: () => status.getEffective(),
+    version, settings, effective: () => status.getEffective(),
     identityStore: new SecretIdentityStore(context.secrets, log),
     createClient: (o) => new RelayClient({ ...o, createSocket: createWsSocket }),
     post,
-    memento: context.globalState,
     consent: {
       serverUrl: () => settings().network.serverUrl,
       showModal: (message, detail, button) => vscode.window.showWarningMessage(message, { modal: true, detail }, button),
@@ -108,6 +98,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await write(SETTING.searchable, searchable);
       await write(SETTING.allowNudges, allowNudges);
     },
+    writePersonalMessage: (text) => write(SETTING.personalMessage, text),
     confirmReset: async () =>
       (await vscode.window.showWarningMessage(
         'Delete your Kiro Live Messenger identity?',
@@ -123,6 +114,7 @@ export function activate(context: vscode.ExtensionContext): void {
     alerts: new NetAlerts({
       panelVisible: () => provider.visible,
       windowFocused: () => vscode.window.state.focused,
+      isLeader: () => leader.isLeader(),
       allowNudges: () => settings().network.allowNudges,
       showInfo: (message, action) => vscode.window.showInformationMessage(message, action),
       focusPanel: () => vscode.commands.executeCommand(`${VIEW_ID}.focus`),
@@ -133,39 +125,26 @@ export function activate(context: vscode.ExtensionContext): void {
   });
   net = netService;
   const setup: SetupService = new SetupService({
-    homeDir,
-    version,
-    isTrusted: () => vscode.workspace.isTrusted,
+    homeDir, version, isTrusted: () => vscode.workspace.isTrusted,
     readRecorder: async () =>
       Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, 'dist', 'recorder.mjs'))),
-    run: nodeRunner,
-    state: context.globalState,
-    log,
+    run: nodeRunner, state: context.globalState, log,
     publish: (state) => post({ type: 'setup', setup: state }),
-    notice,
-    showInfo,
-    revealPanel: openPanel,
+    notice, showInfo, revealPanel: openPanel,
     onInstallChanged: () => {
       postSettings();
       crew?.notifyChanged();
     },
   });
+  setupSvc = setup;
   const handlers = createHandlers({
-    setup,
-    status,
-    net: netService,
-    write,
+    setup, status, net: netService, write,
     openSettings: () => void vscode.commands.executeCommand('workbench.action.openSettings', SECTION),
     openExternal: (target) => open(target === 'homepage' ? HOMEPAGE : REPOSITORY),
   });
   const crewService = new CrewService({
-    homeDir,
-    now: Date.now,
-    selfCwd: folder?.uri.fsPath ?? null,
-    selfName: workspaceName,
-    post,
-    status,
-    log,
+    homeDir, now: Date.now, selfCwd: folder?.uri.fsPath ?? null, selfName: workspaceName,
+    post, status, log,
     watchFolder: (dir, onChange) => {
       const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dir), '*.jsonl'));
       const subs = [w.onDidCreate(onChange), w.onDidChange(onChange), w];
@@ -176,6 +155,10 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(VIEW_ID, provider, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.onDidChangeWindowState((s) => leader.onFocusChange(s.focused)),
+    context.secrets.onDidChange((e) => {
+      if (e.key === IDENTITY_KEY) void netService.reloadIdentity();
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration(SECTION)) return;
       const s = settings();
@@ -189,12 +172,10 @@ export function activate(context: vscode.ExtensionContext): void {
       status.publish();
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => setup.refresh()),
-    { dispose: () => (crew?.dispose(), netService.dispose()) },
+    { dispose: () => deactivate() },
   );
   registerCommands(context, {
-    setup,
-    status,
-    net: netService,
+    setup, status, net: netService,
     openWebsite: () => open(HOMEPAGE),
     toggleDemo: () => {
       const s = settings();
@@ -216,4 +197,7 @@ export function activate(context: vscode.ExtensionContext): void {
 export function deactivate(): void {
   crew?.dispose();
   net?.dispose();
+  setupSvc?.dispose();
+  windowLeader?.dispose();
+  crew = net = setupSvc = windowLeader = null;
 }

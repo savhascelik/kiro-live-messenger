@@ -1,16 +1,14 @@
 import type { UiState } from './types';
 
-export type NetGate = 'optin' | 'claim' | 'connecting' | 'ready';
+export type NetGate = 'signin' | 'connecting' | 'ready';
 
 /** What the Contacts tab should show before the real content. */
 export function netGate(state: UiState): NetGate {
   const net = state.status?.network;
-  if (!net || !net.enabled) return 'optin';
-  if (net.handle === null) return 'claim';
+  if (!net || !net.enabled || net.handle === null) return 'signin';
   if (net.connection !== 'connected') return 'connecting';
   return 'ready';
 }
-
 
 /** Contacts tab badge: unread 1:1 messages plus pending contact requests. */
 export function totalUnread(state: UiState): number {

@@ -24,10 +24,13 @@ function withMessage(state: UiState, msg: ChatMsg, own: boolean): UiState {
 
 /** Leaving Demo Mode drops every trace of it: demo buddies, summaries, alerts and the finished banner. */
 function demoMode(state: UiState, demoActive: boolean): UiState {
-  if (!state.demoActive || demoActive) return { ...state, demoActive };
+  const clearDir = state.status?.network.connection !== 'connected' && state.net.directory.length > 0;
+  const net = clearDir ? { ...state.net, directory: [] } : state.net;
+  if (!state.demoActive || demoActive) return { ...state, demoActive, net };
   return {
     ...state,
     demoActive,
+    net,
     crew: { buddies: [], activity: { anyRunning: false, runningCount: 0 } },
     summaries: [],
     toasts: [],
@@ -71,12 +74,16 @@ function applyHost(state: UiState, msg: HostToWebview, at: number): UiState {
       return { ...state, crew: { buddies: msg.buddies, activity: msg.activity } };
     case 'crew/event':
       return reduceCrewEvent(state, msg.event, at);
-    case 'status':
-      return { ...state, status: msg.status };
+    case 'status': {
+      const wipe = !msg.status.network.enabled || msg.status.effective === 'offline' || msg.status.network.connection === 'disabled';
+      return { ...state, status: msg.status, net: wipe && net.directory.length > 0 ? { ...net, directory: [] } : net };
+    }
     case 'net/contacts':
       return { ...state, net: { ...net, contacts: msg.contacts, requestsIn: msg.requestsIn, blocked: msg.blocked } };
+    case 'net/directory':
+      return { ...state, net: { ...net, directory: msg.users } };
     case 'net/presence':
-      return { ...state, net: { ...net, contacts: patchUser(net.contacts, msg.user) } };
+      return { ...state, net: { ...net, contacts: patchUser(net.contacts, msg.user), directory: patchUser(net.directory, msg.user) } };
     case 'net/message':
       return withMessage(state, msg.msg, msg.own);
     case 'net/nudge':
@@ -85,6 +92,8 @@ function applyHost(state: UiState, msg: HostToWebview, at: number): UiState {
       return net.requestsIn.includes(msg.from) ? state : { ...state, net: { ...net, requestsIn: [...net.requestsIn, msg.from] } };
     case 'ui/openContact':
       return reduceUi(state, { type: 'openContact', handle: msg.handle, view: msg.view });
+    case 'ui/panelShown':
+      return state;
     case 'net/searchResults':
       return { ...state, net: { ...net, search: { query: msg.query, results: msg.results } } };
     case 'net/notice':

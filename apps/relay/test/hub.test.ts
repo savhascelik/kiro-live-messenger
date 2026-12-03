@@ -156,4 +156,28 @@ describe('presence', () => {
     hub.close(a);
     expect(b.of('presence').at(-1)?.user).toMatchObject({ handle: 'alice', status: 'offline' });
   });
+
+  it('publishes live Online Developers directory and filters self, hidden, contacts and blocked', () => {
+    const hub = makeHub();
+    const a = user(hub, 'alice', { prefs: { searchable: false, allowNudges: true } });
+    const b = user(hub, 'bobby', { prefs: { searchable: true, allowNudges: true } });
+    const c = user(hub, 'carol', { prefs: { searchable: true, allowNudges: false } });
+    expect(a.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['bobby', 'carol']);
+    expect(b.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['carol']);
+    send(hub, c, { t: 'status', status: 'busy', pm: 'shipping' });
+    expect(a.of('directory').at(-1)?.users.find((u) => u.handle === 'carol')).toMatchObject({ status: 'busy', pm: 'shipping' });
+    send(hub, a, { t: 'block', handle: 'carol' });
+    expect(a.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['bobby']);
+    expect(c.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['bobby']);
+    send(hub, a, { t: 'unblock', handle: 'carol' });
+    expect(a.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['bobby', 'carol']);
+    befriend(hub, a, 'alice', b, 'bobby');
+    expect(a.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['carol']);
+    send(hub, c, { t: 'prefs', searchable: false, allowNudges: false });
+    expect(a.of('directory').at(-1)?.users).toEqual([]);
+    send(hub, c, { t: 'prefs', searchable: true, allowNudges: false });
+    expect(a.of('directory').at(-1)?.users.map((u) => u.handle)).toEqual(['carol']);
+    hub.close(c);
+    expect(a.of('directory').at(-1)?.users).toEqual([]);
+  });
 });

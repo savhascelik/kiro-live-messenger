@@ -33,25 +33,26 @@ describe('showcase host', () => {
     expect(c.client.connect).not.toHaveBeenCalled();
   });
 
-  it('going live ends the demo, asks for notifications and asks for a handle first', () => {
+  it('going live ends the demo, asks for notifications and signs in with net/signIn', () => {
     const c = setup();
-    c.host.post({ type: 'net/optIn' });
+    c.host.post({ type: 'settings/setDemo', value: 'off' });
     expect(c.last('settings')).toMatchObject({ demoActive: false });
-    expect(c.attention.requestPermission).toHaveBeenCalled();
+    expect(c.last('status')?.status.network).toMatchObject({ enabled: true, handle: null });
     expect(c.client.connect).not.toHaveBeenCalled();
-    c.host.post({ type: 'net/claimHandle', handle: '@WebBy' });
-    expect(c.client.connect).toHaveBeenCalledWith('webby', expect.objectContaining({ status: 'online' }));
+    c.host.post({ type: 'net/signIn', handle: '@WebBy', searchable: false, allowNudges: true });
+    expect(c.attention.requestPermission).toHaveBeenCalled();
+    expect(c.client.connect).toHaveBeenCalledWith('webby', expect.objectContaining({ status: 'online', searchable: false, allowNudges: true }));
     c.frame({ t: 'welcome', handle: 'webby', serverTime: 1, contacts: [], requestsIn: [], blocked: [] });
+    c.frame({ t: 'directory', users: [{ handle: 'neo', status: 'online', pm: '', allowNudges: true }] });
     expect(c.last('status')?.status.network.handle).toBe('webby');
     expect(c.last('net/contacts')).toBeTruthy();
+    expect(c.last('net/directory')?.users.map((u) => u.handle)).toEqual(['neo']);
   });
 
-  it('reconnects a returning visitor with the stored handle, and switching back to Demo closes the network', () => {
+  it('auto-connects a returning visitor when switching to Live, and switching back to Demo closes the network', () => {
     const c = setup('webby');
     c.host.post({ type: 'settings/setDemo', value: 'off' });
-    expect(c.client.connect).not.toHaveBeenCalled();
-    c.host.post({ type: 'net/optIn' });
-    expect(c.client.connect).toHaveBeenCalledWith('webby', expect.anything());
+    expect(c.client.connect).toHaveBeenCalledWith('webby', expect.objectContaining({ searchable: true, allowNudges: true }));
     c.host.post({ type: 'settings/setDemo', value: 'on' });
     expect(c.client.close).toHaveBeenCalled();
     expect(c.last('status')?.status.network.enabled).toBe(false);

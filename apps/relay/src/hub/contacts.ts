@@ -1,5 +1,6 @@
 import { MAX_CONTACTS, MAX_SEARCH_RESULTS } from '@kiro-live-messenger/protocol';
 import type { Conn } from '../ws/connection';
+import { sendDirectory } from './directory';
 import { presenceView, sendContacts } from './presence';
 import { mutate, recOf, sendAck, sendAll, sendError } from './state';
 import type { HubContext, OnlineUser } from './state';
@@ -100,4 +101,5 @@ export function block(ctx: HubContext, u: OnlineUser, conn: Conn, handle: string
 export function unblock(ctx: HubContext, u: OnlineUser, handle: string): void {
   mutate(ctx, u.handle, (r) => void (r.blocked = without(r.blocked, handle)));
   sendContacts(ctx, u.handle);
+  sendDirectory(ctx, handle);
 }

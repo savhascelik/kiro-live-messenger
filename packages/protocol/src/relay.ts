@@ -78,6 +78,7 @@ export type ServerFrame =
   | { t: 'hello_error'; code: HelloErrorCode }
   | { t: 'presence'; user: UserPresence }
   | { t: 'contacts'; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
+  | { t: 'directory'; users: UserPresence[] }
   | { t: 'contact_request'; from: string }
   | { t: 'dm_msg'; msg: ChatMsg }
   | { t: 'nudge_in'; from: string }

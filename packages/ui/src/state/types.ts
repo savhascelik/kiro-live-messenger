@@ -33,6 +33,7 @@ export interface Notice {
 }
 export interface NetState {
   contacts: UserPresence[];
+  directory: UserPresence[];
   requestsIn: string[];
   blocked: string[];
   dms: Record<string, ChatMsg[]>;
@@ -87,6 +88,7 @@ export function initialState(surface: Surface): UiState {
     status: null,
     net: {
       contacts: [],
+      directory: [],
       requestsIn: [],
       blocked: [],
       dms: {},

@@ -59,4 +59,15 @@ describe('1:1 messages over the wire', () => {
     expect(disk).toContain('alice');
     expect(disk).not.toContain('secret note');
   });
+
+  it('streams live directory updates across connected clients over WebSocket', async () => {
+    relay = await startTestRelay();
+    const a = await keyed(relay.url, 'alice');
+    const b = await Raw.keyed(relay.url, 'bobby', { searchable: true, allowNudges: true });
+    open.push(b);
+    const dirFrame = await a.waitFor('directory', (f) => (f['users'] as { handle: string }[]).some((u) => u.handle === 'bobby'));
+    expect((dirFrame['users'] as { handle: string }[]).map((u) => u.handle)).toEqual(['bobby']);
+    b.ws.close();
+    await a.waitFor('directory', (f) => (f['users'] as unknown[]).length === 0);
+  });
 });

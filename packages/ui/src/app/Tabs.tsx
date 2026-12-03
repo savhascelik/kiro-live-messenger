@@ -4,8 +4,7 @@ import { CrewList } from '../components/crew/CrewList';
 import { FinishedBanner } from '../components/crew/FinishedBanner';
 import { ContactsView } from '../components/net/ContactsView';
 import { FocusShield } from '../components/net/FocusShield';
-import { HandleClaim } from '../components/net/HandleClaim';
-import { OptInCard } from '../components/net/OptInCard';
+import { SignInCard } from '../components/net/SignInCard';
 import { SetupCard } from '../components/setup/SetupCard';
 import { netGate } from '../state/selectors';
 
@@ -26,14 +25,12 @@ export function CrewTab() {
 function useGated() {
   const { state } = useApp();
   const gate = netGate(state);
-  if (gate === 'optin') return <OptInCard />;
-  if (gate === 'claim') return <HandleClaim />;
+  if (gate === 'signin') return <SignInCard />;
   const effective = state.status?.effective;
   if (effective === 'offline') return <FocusShield mode="offline" />;
   if (gate === 'connecting') return <FocusShield mode="connecting" />;
   return null;
 }
-
 
 export function ContactsTab() {
   return useGated() ?? <ContactsView />;

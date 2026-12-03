@@ -11,6 +11,8 @@ export function serverFrameToWebview(frame: ServerFrame, ctx: MappingContext): H
     case 'welcome':
     case 'contacts':
       return [{ type: 'net/contacts', contacts: frame.contacts, requestsIn: frame.requestsIn, blocked: frame.blocked }];
+    case 'directory':
+      return [{ type: 'net/directory', users: frame.users }];
     case 'presence':
       return [{ type: 'net/presence', user: frame.user }];
     case 'contact_request':

@@ -1,11 +1,12 @@
 import { validateServerUrl } from '@kiro-live-messenger/net-client';
-import { RELAY_URL } from '@kiro-live-messenger/protocol';
+import { RELAY_URL, sanitizePersonalMessage } from '@kiro-live-messenger/protocol';
 import type { DemoMode, StatusMode } from '@kiro-live-messenger/protocol';
 
 export const SECTION = 'kiroLiveMessenger';
 
 export const SETTING = {
   mode: 'status.mode',
+  personalMessage: 'status.personalMessage',
   networkEnabled: 'network.enabled',
   serverUrl: 'network.serverUrl',
   searchable: 'network.searchable',
@@ -17,6 +18,7 @@ export const SETTING = {
 
 export interface Settings {
   mode: StatusMode;
+  personalMessage: string;
   network: { enabled: boolean; serverUrl: string; searchable: boolean; allowNudges: boolean };
   sound: boolean;
   notifyKiroFinished: boolean;
@@ -42,8 +44,11 @@ function flag(value: unknown, fallback: boolean): boolean {
 export function readSettings(get: SettingGetter): Settings {
   const rawUrl = get(SETTING.serverUrl);
   const checked = typeof rawUrl === 'string' ? validateServerUrl(rawUrl) : { ok: false as const };
+  const rawPm = get(SETTING.personalMessage);
+  const cleanPm = typeof rawPm === 'string' ? sanitizePersonalMessage(rawPm) : null;
   return {
     mode: pick(get(SETTING.mode), MODES, 'auto'),
+    personalMessage: cleanPm?.ok ? cleanPm.text : '',
     network: {
       enabled: flag(get(SETTING.networkEnabled), false),
       serverUrl: checked.ok ? checked.url : RELAY_URL,

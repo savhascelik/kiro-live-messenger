@@ -34,7 +34,7 @@ export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
   let settings: UiSettings = { sound: true, notifyKiroFinished: false, demoMode: 'on' };
   let pending: string | null = null;
   let network: NetworkState = {
-    enabled: false, connection: 'disabled', handle: identity.handle(), searchable: false, allowNudges: true, personalMessage: '', lastError: null,
+    enabled: false, connection: 'disabled', handle: identity.handle(), searchable: true, allowNudges: true, personalMessage: '', lastError: null,
   };
   const emit = (msg: HostToWebview): void => listeners.forEach((l) => l(msg));
   const demoActive = (): boolean => settings.demoMode !== 'off';
@@ -61,7 +61,7 @@ export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
   };
   const setDemo = (on: boolean): void => {
     settings = { ...settings, demoMode: on ? 'on' : 'off' };
-    if (on) network = { ...network, enabled: false };
+    network = { ...network, enabled: !on };
     emitSettings();
     sync();
   };
@@ -96,8 +96,16 @@ export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
         return setDemo(msg.value !== 'off');
       case 'net/optIn':
         deps.attention?.requestPermission();
-        network = { ...network, enabled: true };
         return setDemo(false);
+      case 'net/signIn': {
+        const h = normalizeHandle(msg.handle);
+        if (!h) return notice('invalid_handle');
+        deps.attention?.requestPermission();
+        pending = h;
+        network = { ...network, enabled: true, searchable: msg.searchable, allowNudges: msg.allowNudges, lastError: null };
+        if (demoActive()) return setDemo(false);
+        return sync();
+      }
       case 'net/claimHandle': {
         const h = normalizeHandle(msg.handle);
         if (!h) return notice('invalid_handle');

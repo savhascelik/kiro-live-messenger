@@ -101,3 +101,27 @@
   display: block;
   padding: 2px 0;
 }
+
+.klm-dir-section {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(123, 166, 223, 0.5);
+}
+
+.klm-dir-hint {
+  font-size: 11.5px;
+  color: var(--klm-muted);
+  padding: 2px 4px 4px;
+}
+
+.klm-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.klm-dir-row:hover {
+  background: #dbe8fa;
+}

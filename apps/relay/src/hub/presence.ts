@@ -1,4 +1,5 @@
 import type { UserPresence } from '@kiro-live-messenger/protocol';
+import { sendDirectory } from './directory';
 import { recOf, sendAll } from './state';
 import type { HubContext, OnlineUser } from './state';
 
@@ -27,4 +28,5 @@ export function sendContacts(ctx: HubContext, handle: string): void {
     requestsIn: u.rec.requestsIn,
     blocked: u.rec.blocked,
   });
+  sendDirectory(ctx, handle);
 }

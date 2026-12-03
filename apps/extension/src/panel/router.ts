@@ -5,6 +5,7 @@ export interface Handlers {
   status: { setMode(mode: StatusMode): void };
   net: {
     optIn(): void;
+    signIn(handle: string, searchable: boolean, allowNudges: boolean): void;
     claimHandle(handle: string): void;
     setPrefs(searchable: boolean, allowNudges: boolean): void;
     setPersonalMessage(text: string): void;
@@ -37,6 +38,8 @@ export function routeWebviewMessage(msg: WebviewToHost, h: Handlers): void {
       return h.status.setMode(msg.mode);
     case 'net/optIn':
       return h.net.optIn();
+    case 'net/signIn':
+      return h.net.signIn(msg.handle, msg.searchable, msg.allowNudges);
     case 'net/claimHandle':
       return h.net.claimHandle(msg.handle);
     case 'net/setPrefs':

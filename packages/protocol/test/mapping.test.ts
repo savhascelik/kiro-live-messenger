@@ -6,6 +6,7 @@ const ctx = { selfHandle: 'alice_1', searchQuery: (id: string) => `q-${id}` };
 const cases: [ServerFrame, string | null][] = [
   [{ t: 'welcome', handle: 'alice_1', serverTime: 1, contacts: [presence], requestsIn: [], blocked: [] }, 'net/contacts'],
   [{ t: 'contacts', contacts: [], requestsIn: [], blocked: [] }, 'net/contacts'],
+  [{ t: 'directory', users: [presence] }, 'net/directory'],
   [{ t: 'presence', user: presence }, 'net/presence'],
   [{ t: 'contact_request', from: 'bob_22' }, 'net/contactRequest'],
   [{ t: 'dm_msg', msg: chatMsg }, 'net/message'],
