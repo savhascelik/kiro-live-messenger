@@ -22,10 +22,10 @@ const cases = [
   ['net-privacy', 'packages/net-client/src/a.ts', 'import "ws"', 'import x from "@kiro-live-messenger/crew-core"'],
   ['net-privacy', 'packages/net-client/src/a.ts', 'const filePathology = 1', 'const filePath = 1'],
   ['net-privacy', 'packages/crew-core/src/a.ts', 'const prompt = 1', null],
-  ['gitignore-kiro', '.gitignore', 'node_modules/\n.kiro-cache-not\n'.replace('.kiro-cache-not\n', ''), '.kiro/\n'],
+  ['gitignore-kiro', '.gitignore', 'node_modules/\n.kiro-cache-not\n', '.kiro/\n'],
   ['gitignore-kiro', '.gitignore', 'dist/', '/.kiro'],
-  ['gitignore-kiro', '.gitignore', '.agents/\n.kiro/episodes/\n', '.kiro/episodes/\n.kiro/steering/\n'],
-  ['gitignore-kiro', '.gitignore', '/.kiro/episodes/', '.kiro/*'],
+  ['gitignore-kiro', '.gitignore', '.agents/\n.worktrees/\n', '.kiro/episodes/\n'],
+  ['gitignore-kiro', '.gitignore', 'coverage/', '/.kiro/episodes/'],
 ];
 
 describe('audit rules', () => {

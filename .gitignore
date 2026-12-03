@@ -18,7 +18,6 @@ staging/
 # Workflow scratch and worktrees
 .agents/
 .worktrees/
-.kiro/episodes/
 
 # Logs and local env
 *.log
