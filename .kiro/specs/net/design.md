@@ -36,7 +36,7 @@ The relay is one Node process: `node:http` serves the static showcase and `/heal
 | `HOST` | non-empty string | `0.0.0.0` | fatal |
 | `SHOWCASE_DIR` | path, resolved | `./public` | a missing dir is allowed (static 404, warn once) |
 | `RELAY_DATA_DIR` | path, resolved, created if missing | `./.data` | fatal if it cannot be created |
-| `ALLOWED_ORIGINS` | comma list of `http(s)://host[:port]` | `https://live.flownie.com,http://localhost:8080,http://127.0.0.1:8080` | fatal |
+| `ALLOWED_ORIGINS` | comma list of `http(s)://host[:port]` | `https://livemessenger.flownie.com,http://localhost:8080,http://127.0.0.1:8080` | fatal |
 | `TRUST_PROXY` | `0` or `1` | `0` | fatal |
 | `LOG_LEVEL` | `info`, `warn`, `error` | `info` | fatal |
 
@@ -124,7 +124,7 @@ HEALTHCHECK --interval=30s --timeout=5s CMD node -e "fetch('http://127.0.0.1:808
 CMD ["node", "server.cjs"]
 ```
 
-`/.dockerignore`: `**/node_modules`, `**/dist`, `.git`, `.worktrees`, `.agents`, `**/.data`, `*.vsix`, `coverage`. `apps/relay/README.md` documents `docker run -d --restart unless-stopped -p 8080:8080 -v klm-data:/data kiro-live-messenger-relay:1.0.0` behind a TLS reverse proxy that forwards `wss://live.flownie.com/ws` with `TRUST_PROXY=1`.
+`/.dockerignore`: `**/node_modules`, `**/dist`, `.git`, `.worktrees`, `.agents`, `**/.data`, `*.vsix`, `coverage`. `apps/relay/README.md` documents `docker run -d --restart unless-stopped -p 8080:8080 -v klm-data:/data kiro-live-messenger-relay:1.0.0` behind a TLS reverse proxy that forwards `wss://livemessenger.flownie.com/ws` with `TRUST_PROXY=1`.
 
 ## Net client files (`packages/net-client/src/`)
 

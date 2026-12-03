@@ -14,7 +14,7 @@
 5. THE host SHALL post `crew/snapshot` at most every 250 ms and only when it changed.
 
 ### Settings and commands
-6. THE extension SHALL contribute the application-scoped settings `kiroLiveMessenger.status.mode` (`auto`), `kiroLiveMessenger.network.enabled` (`false`), `kiroLiveMessenger.network.serverUrl` (`wss://live.flownie.com/ws`), `kiroLiveMessenger.network.searchable` (`false`), `kiroLiveMessenger.network.allowNudges` (`false`), `kiroLiveMessenger.sound.enabled` (`true`), `kiroLiveMessenger.notifications.kiroFinished` (`true`) and `kiroLiveMessenger.demoMode` (`auto`).
+6. THE extension SHALL contribute the application-scoped settings `kiroLiveMessenger.status.mode` (`auto`), `kiroLiveMessenger.network.enabled` (`false`), `kiroLiveMessenger.network.serverUrl` (`wss://livemessenger.flownie.com/ws`), `kiroLiveMessenger.network.searchable` (`false`), `kiroLiveMessenger.network.allowNudges` (`false`), `kiroLiveMessenger.sound.enabled` (`true`), `kiroLiveMessenger.notifications.kiroFinished` (`true`) and `kiroLiveMessenger.demoMode` (`auto`).
 7. THE extension SHALL contribute the commands Open, Set Status, Install Hook, Update Hook, Remove Hook, Go Online, Go Offline, Toggle Demo Mode, Reset Identity and Open Website, all prefixed `kiroLiveMessenger.`.
 
 ### Setup and consent

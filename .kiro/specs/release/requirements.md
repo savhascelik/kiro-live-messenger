@@ -11,7 +11,7 @@ The release step turns the integrated repository into deliverables: the store ic
 3. IF a bundled package has a license outside MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0 or 0BSD, or has no license text, THEN THE notices script SHALL fail with the package name.
 4. THE release SHALL run production builds (`NODE_ENV=production`, minified, no source maps) of every package through `scripts/release/build-prod.mjs`.
 5. THE staging script SHALL write `apps/extension/dist/vsix-stage/` containing only `package.json` (shipping manifest), `dist/extension.cjs`, `dist/recorder.mjs`, `dist/webview/webview.js`, `dist/webview/webview.css`, `media/icon.png`, `media/activitybar.svg`, `README.md`, `CHANGELOG.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
-6. THE shipping manifest SHALL have `name: "kiro-live-messenger"`, `displayName: "Kiro Live Messenger"`, `version: "1.0.0"`, `publisher: "savhascelik"`, `license: "MIT"`, `icon: "media/icon.png"`, `repository: { type: "git", url: "https://github.com/savhascelik/kiro-live-messenger.git" }`, `homepage: "https://live.flownie.com"`, `bugs.url`, `engines`, `main`, `activationEvents`, `contributes`, `capabilities`, `categories`, `keywords` and `galleryBanner`, and SHALL NOT contain `private`, `type`, `scripts`, `dependencies` or `devDependencies`.
+6. THE shipping manifest SHALL have `name: "kiro-live-messenger"`, `displayName: "Kiro Live Messenger"`, `version: "1.0.0"`, `publisher: "savhascelik"`, `license: "MIT"`, `icon: "media/icon.png"`, `repository: { type: "git", url: "https://github.com/savhascelik/kiro-live-messenger.git" }`, `homepage: "https://livemessenger.flownie.com"`, `bugs.url`, `engines`, `main`, `activationEvents`, `contributes`, `capabilities`, `categories`, `keywords` and `galleryBanner`, and SHALL NOT contain `private`, `type`, `scripts`, `dependencies` or `devDependencies`.
 7. WHEN `npm run package` runs, THE release SHALL stage and call `createVSIX` from `@vscode/vsce` with `cwd` set to the stage and `dependencies: false`, writing `kiro-live-messenger-1.0.0.vsix` at the repository root.
 8. THE verify script SHALL open the vsix, list its entries, and check the manifest fields of requirement 6, the presence of the icon and the absence of `node_modules`, `.map` and `src/` entries.
 9. THE release SHALL build the relay image with `npm run docker:build`, start it, check `GET /healthz` and `GET /`, then stop and remove the container; IF the Docker daemon is unavailable, THEN THE release SHALL validate with `docker build --check` and record that.
@@ -33,4 +33,4 @@ The release step turns the integrated repository into deliverables: the store ic
 
 ## Out of scope
 
-- Publishing to Open VSX or the VS Code Marketplace, pushing the Docker image, DNS/TLS setup for live.flownie.com.
+- Publishing to Open VSX or the VS Code Marketplace, pushing the Docker image, DNS/TLS setup for livemessenger.flownie.com.

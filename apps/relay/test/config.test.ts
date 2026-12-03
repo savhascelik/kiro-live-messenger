@@ -7,7 +7,7 @@ describe('loadConfig', () => {
     const c = loadConfig({});
     expect(c).toMatchObject({ port: 8080, host: '0.0.0.0', trustProxy: false, logLevel: 'info' });
     expect(c.showcaseDir).toBe(resolve('./public'));
-    expect(c.allowedOrigins).toContain('https://live.flownie.com');
+    expect(c.allowedOrigins).toContain('https://livemessenger.flownie.com');
   });
   it('reads valid values', () => {
     const c = loadConfig({ PORT: '0', HOST: '127.0.0.1', TRUST_PROXY: '1', LOG_LEVEL: 'warn', ALLOWED_ORIGINS: 'https://a.example, http://localhost:3000', RELAY_DATA_DIR: 'x' });

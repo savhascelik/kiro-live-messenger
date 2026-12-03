@@ -28,7 +28,7 @@ describe('http', () => {
     expect(index.status).toBe(200);
     expect(index.body).toContain('showcase');
     expect(String(index.headers['content-security-policy'])).toContain("default-src 'self'");
-    expect(String(index.headers['content-security-policy'])).toContain('wss://live.flownie.com');
+    expect(String(index.headers['content-security-policy'])).toContain('wss://livemessenger.flownie.com');
     expect(index.headers['x-content-type-options']).toBe('nosniff');
     expect(index.headers['x-frame-options']).toBe('DENY');
     expect((await get(relay.port, '/../package.json')).status).toBe(404);
@@ -44,7 +44,7 @@ describe('http', () => {
     relay = await startTestRelay();
     await expect(Raw.open(relay.url, { Origin: 'https://evil.example' })).rejects.toThrow('403');
     await expect(Raw.open(`ws://127.0.0.1:${relay.port}/other`)).rejects.toThrow('404');
-    const ok = await Raw.open(relay.url, { Origin: 'https://live.flownie.com' });
+    const ok = await Raw.open(relay.url, { Origin: 'https://livemessenger.flownie.com' });
     await ok.waitFor('challenge');
     ok.ws.close();
   });

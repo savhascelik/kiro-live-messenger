@@ -49,7 +49,7 @@ export function ShowcasePage({ port }: { port: HostPort }) {
         <a href={LINKS.repository} target="_blank" rel="noopener noreferrer">
           Repository
         </a>
-        <a href={LINKS.homepage}>live.flownie.com</a>
+        <a href={LINKS.homepage}>livemessenger.flownie.com</a>
         <span>MIT licensed</span>
       </footer>
     </div>

@@ -13,7 +13,7 @@ export function toShippingManifest(dev) {
     categories: ['Other', 'Visualization'],
     keywords: ['kiro', 'messenger', 'retro', 'hooks', 'presence', 'chat', 'nudge'],
     repository: { type: 'git', url: 'https://github.com/savhascelik/kiro-live-messenger.git' },
-    homepage: 'https://live.flownie.com',
+    homepage: 'https://livemessenger.flownie.com',
     bugs: { url: 'https://github.com/savhascelik/kiro-live-messenger/issues' },
   };
   for (const key of COPIED) if (dev[key] !== undefined) manifest[key] = dev[key];
@@ -32,7 +32,7 @@ export function checkManifest(manifest) {
   expect('license', 'MIT');
   expect('icon', 'media/icon.png');
   expect('repository', { type: 'git', url: 'https://github.com/savhascelik/kiro-live-messenger.git' });
-  expect('homepage', 'https://live.flownie.com');
+  expect('homepage', 'https://livemessenger.flownie.com');
   if (!manifest.bugs?.url) problems.push('manifest.bugs.url');
   for (const key of ['engines', 'main', 'activationEvents', 'contributes', 'capabilities', 'categories', 'keywords', 'galleryBanner']) {
     if (manifest[key] === undefined) problems.push(`manifest.${key} missing`);

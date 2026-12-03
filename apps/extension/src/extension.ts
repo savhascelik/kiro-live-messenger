@@ -18,7 +18,7 @@ import { SetupService } from './setup/setupService';
 import { nodeRunner } from './setup/nodeRunner';
 import { StatusService } from './status/statusService';
 
-const HOMEPAGE = 'https://live.flownie.com';
+const HOMEPAGE = 'https://livemessenger.flownie.com';
 const REPOSITORY = 'https://github.com/savhascelik/kiro-live-messenger';
 let crew: CrewService | null = null;
 let net: NetService | null = null;

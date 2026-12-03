@@ -12,7 +12,7 @@ Kiro Live Messenger is a standalone Kiro IDE extension plus a web showcase. It b
   - hook file `~/.kiro/hooks/kiro-live-messenger.json`
   - recorder `~/.kiro/kiro-live-messenger/recorder.mjs`
   - stream `~/.kiro/kiro-live-messenger/stream/<session>.jsonl`
-- **Global network (opt-in).** The relay is `wss://live.flownie.com/ws`. It offers an `@handle` backed by an Ed25519 key, contacts, the shared "Waiting on Kiro Lounge" room, chat, and remote Nudge. Network is off by default (Appear Offline, zero traffic).
+- **Global network (opt-in).** The relay is `wss://livemessenger.flownie.com/ws`. It offers an `@handle` backed by an Ed25519 key, contacts, the shared "Waiting on Kiro Lounge" room, chat, and remote Nudge. Network is off by default (Appear Offline, zero traffic).
 
 ## Status modes
 
@@ -25,7 +25,7 @@ The product is fully independent. Code, docs, comments, specs and commits never 
 ## Identity strings
 
 - Shipping manifest name `kiro-live-messenger`, display name `Kiro Live Messenger`, version `1.0.0`, publisher `savhascelik`.
-- Repository `https://github.com/savhascelik/kiro-live-messenger.git`, homepage `https://live.flownie.com`.
+- Repository `https://github.com/savhascelik/kiro-live-messenger.git`, homepage `https://livemessenger.flownie.com`.
 - npm scope for workspace packages: `@kiro-live-messenger/*`.
 - Configuration and command prefix: `kiroLiveMessenger.`
 - UI and marketplace text must not use Microsoft product names or logos. "Inspired by mid-2000s desktop messengers" is the allowed description.

@@ -7,7 +7,7 @@ const NONCE = 'A'.repeat(43);
 const PARAMS: ConnectParams = { handle: 'alice', status: 'online', pm: '', prefs: { searchable: false, allowNudges: false } };
 const WELCOME = { t: 'welcome', handle: 'alice', guest: false, serverTime: 1, contacts: [], requestsIn: [], blocked: [] };
 
-function setup(url = 'wss://live.flownie.com/ws') {
+function setup(url = 'wss://livemessenger.flownie.com/ws') {
   const clock = new FakeClock();
   const sockets: FakeSocket[] = [];
   const store = new MemoryIdentityStore();

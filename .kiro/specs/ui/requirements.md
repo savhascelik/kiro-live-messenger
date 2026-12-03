@@ -2,7 +2,7 @@
 
 ## Summary
 
-The ui track builds the messenger interface once and ships it twice. `packages/ui` is a React 19 app (`MessengerApp`) with our own procedural Luna/Aero SVG art, Web Audio synthesized sounds, the Kiro Crew buddy list, personal messages, "typing...", Nudge shake, Stop summary cards, the Waiting on Kiro Lounge chat, contacts, the top status menu, setup and opt-in cards, and a rich Demo Mode. It talks to its host only through a `HostPort` carrying the protocol's `HostToWebview`/`WebviewToHost` messages, and its webview entry bundles to `dist/webview/`. `apps/showcase` is the static website for live.flownie.com: a simulated Kiro IDE running the same `MessengerApp` with Demo Mode, plus a browser lobby client that lets a visitor join the live global lounge as a guest to try chat and Nudge.
+The ui track builds the messenger interface once and ships it twice. `packages/ui` is a React 19 app (`MessengerApp`) with our own procedural Luna/Aero SVG art, Web Audio synthesized sounds, the Kiro Crew buddy list, personal messages, "typing...", Nudge shake, Stop summary cards, the Waiting on Kiro Lounge chat, contacts, the top status menu, setup and opt-in cards, and a rich Demo Mode. It talks to its host only through a `HostPort` carrying the protocol's `HostToWebview`/`WebviewToHost` messages, and its webview entry bundles to `dist/webview/`. `apps/showcase` is the static website for livemessenger.flownie.com: a simulated Kiro IDE running the same `MessengerApp` with Demo Mode, plus a browser lobby client that lets a visitor join the live global lounge as a guest to try chat and Nudge.
 
 ## Functional requirements (EARS)
 

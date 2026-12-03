@@ -35,7 +35,7 @@ function make(opts: { enabled?: boolean; effective?: EffectiveStatus; handle?: s
       save: async () => undefined, clear,
     },
     createClient, post: (m) => void posts.push(m), memento: memento(),
-    consent: { serverUrl: () => 'wss://live.flownie.com/ws', showModal }, enableNetwork,
+    consent: { serverUrl: () => 'wss://livemessenger.flownie.com/ws', showModal }, enableNetwork,
     writePrefs: async () => undefined, confirmReset: async () => true, viewVisible: () => opts.visible ?? false,
     onUnread, onState: () => undefined, log: silentLog,
   });
@@ -150,7 +150,7 @@ describe('NetService events and actions', () => {
   it('enables the network only when the user accepts the modal consent', async () => {
     const yes = make({ consent: true });
     await yes.svc.optIn();
-    expect(yes.showModal.mock.calls[0]?.[1]).toContain('wss://live.flownie.com/ws');
+    expect(yes.showModal.mock.calls[0]?.[1]).toContain('wss://livemessenger.flownie.com/ws');
     expect(yes.showModal.mock.calls[0]?.[1]).toContain('never leave this machine');
     expect(yes.enableNetwork).toHaveBeenCalled();
     const no = make({ consent: false });

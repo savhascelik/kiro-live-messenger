@@ -33,7 +33,7 @@ Guards switch on the discriminant, then check each field; any extra field is ign
 ```ts
 export const PROTOCOL_VERSION = 1;
 export const STREAM_VERSION = 1;
-export const RELAY_URL = 'wss://live.flownie.com/ws';
+export const RELAY_URL = 'wss://livemessenger.flownie.com/ws';
 export const AUTH_CONTEXT = 'klm-auth-v1';
 export const LOBBY_ROOM_ID = 'waiting-on-kiro';
 export const LOBBY_ROOM_NAME = 'Waiting on Kiro Lounge';

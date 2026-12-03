@@ -26,7 +26,7 @@ function setup() {
   const store = new DeferredStore();
   const events: RelayClientEvent[] = [];
   const client = new RelayClient({
-    url: 'wss://live.flownie.com/ws', version: '1.0.0', identityStore: store, now: clock.now, random: () => 1,
+    url: 'wss://livemessenger.flownie.com/ws', version: '1.0.0', identityStore: store, now: clock.now, random: () => 1,
     setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
     createSocket: () => {
       const s = new FakeSocket();

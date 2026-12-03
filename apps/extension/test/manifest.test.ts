@@ -38,6 +38,6 @@ describe('manifest', () => {
     expect(p['kiroLiveMessenger.network.searchable']?.default).toBe(false);
     expect(p['kiroLiveMessenger.network.allowNudges']?.default).toBe(false);
     expect(p['kiroLiveMessenger.status.mode']?.default).toBe('auto');
-    expect(p['kiroLiveMessenger.network.serverUrl']?.default).toBe('wss://live.flownie.com/ws');
+    expect(p['kiroLiveMessenger.network.serverUrl']?.default).toBe('wss://livemessenger.flownie.com/ws');
   });
 });

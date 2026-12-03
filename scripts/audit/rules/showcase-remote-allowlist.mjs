@@ -1,7 +1,7 @@
 import { scanLines } from './pattern-rule.mjs';
 
 export const rule = 'showcase-remote-allowlist';
-const ALLOWED = ['https://github.com/savhascelik/kiro-live-messenger', 'https://live.flownie.com'];
+const ALLOWED = ['https://github.com/savhascelik/kiro-live-messenger', 'https://livemessenger.flownie.com'];
 const LOBBY_CLIENT = 'apps/showcase/src/lobby/lobbyClient.ts';
 
 function urlsOutsideAllowlist(line) {

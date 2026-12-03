@@ -19,7 +19,7 @@ export class ConfigError extends Error {
   }
 }
 
-export const DEFAULT_ORIGINS = ['https://live.flownie.com', 'http://localhost:8080', 'http://127.0.0.1:8080'];
+export const DEFAULT_ORIGINS = ['https://livemessenger.flownie.com', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 const ORIGIN = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
 export function defaultConfig(): RelayConfig {

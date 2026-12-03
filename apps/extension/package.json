@@ -119,7 +119,7 @@
         },
         "kiroLiveMessenger.network.serverUrl": {
           "type": "string",
-          "default": "wss://live.flownie.com/ws",
+          "default": "wss://livemessenger.flownie.com/ws",
           "pattern": "^(wss://|ws://(localhost|127\\.0\\.0\\.1)(:\\d+)?/)",
           "description": "Relay WebSocket URL (wss://, or ws:// for localhost only).",
           "scope": "application"

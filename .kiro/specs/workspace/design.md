@@ -92,7 +92,7 @@ After the scaffold commit on `main`: `git worktree add .worktrees/crew-core -b t
 | `max-lines` | `.ts .tsx .mjs .cjs .js .css .html` anywhere | line count >= 250 fails |
 | `no-bom` | every text file | first bytes `EF BB BF` fail |
 | `webview-no-remote` | `packages/ui/src/**` | `https?://`, `wss?://`, `new WebSocket`, `fetch(`, `XMLHttpRequest`, `innerHTML`, `dangerouslySetInnerHTML` fail |
-| `showcase-remote-allowlist` | `apps/showcase/src/**` | URLs other than `https://github.com/savhascelik/kiro-live-messenger` and `https://live.flownie.com` fail; `new WebSocket` allowed only in `apps/showcase/src/lobby/lobbyClient.ts` |
+| `showcase-remote-allowlist` | `apps/showcase/src/**` | URLs other than `https://github.com/savhascelik/kiro-live-messenger` and `https://livemessenger.flownie.com` fail; `new WebSocket` allowed only in `apps/showcase/src/lobby/lobbyClient.ts` |
 | `net-privacy` | `packages/net-client/src/**`, `apps/relay/src/**` | import of `@kiro-live-messenger/crew-core`, or word-boundary match of `prompt`, `toolName`, `filePath`, `cwd`, `tool_input`, `tool_response` fails |
 | `gitignore-kiro` | `.gitignore` | any line matching `^/?\.kiro` fails, except exactly `.kiro/episodes/` |
 

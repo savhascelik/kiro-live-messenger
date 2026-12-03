@@ -13,7 +13,7 @@ const cases = [
   ['webview-no-remote', 'packages/ui/src/a.ts', 'ok', 'el.innerHTML = a'],
   ['webview-no-remote', 'packages/ui/src/a.ts', 'ok', 'new WebSocket(u)'],
   ['webview-no-remote', 'apps/showcase/src/a.ts', 'fetch(x)', null],
-  ['showcase-remote-allowlist', 'apps/showcase/src/a.ts', 'u = "https://live.flownie.com/x"', 'u = "https://cdn.test/a.js"'],
+  ['showcase-remote-allowlist', 'apps/showcase/src/a.ts', 'u = "https://livemessenger.flownie.com/x"', 'u = "https://cdn.test/a.js"'],
   ['showcase-remote-allowlist', 'apps/showcase/src/a.ts', 'u = "https://github.com/savhascelik/kiro-live-messenger"', 'u = "https://github.com/other/repo"'],
   ['showcase-remote-allowlist', 'apps/showcase/src/a.ts', 'ok', 'new WebSocket(u)'],
   ['showcase-remote-allowlist', 'apps/showcase/src/lobby/lobbyClient.ts', 'new WebSocket(u)', null],

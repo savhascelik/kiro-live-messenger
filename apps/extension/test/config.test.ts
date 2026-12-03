@@ -8,7 +8,7 @@ describe('readSettings', () => {
   it('defaults keep the network off', () => {
     const s = readSettings(get({}));
     expect(s).toMatchObject({ mode: 'auto', sound: true, notifyKiroFinished: true, demoMode: 'auto', invalidServerUrl: false });
-    expect(s.network).toEqual({ enabled: false, serverUrl: 'wss://live.flownie.com/ws', searchable: false, allowNudges: false });
+    expect(s.network).toEqual({ enabled: false, serverUrl: 'wss://livemessenger.flownie.com/ws', searchable: false, allowNudges: false });
   });
 
   it('falls back on invalid values and flags a bad URL', () => {
@@ -19,7 +19,7 @@ describe('readSettings', () => {
     expect(s.mode).toBe('auto');
     expect(s.demoMode).toBe('auto');
     expect(s.network.enabled).toBe(false);
-    expect(s.network.serverUrl).toBe('wss://live.flownie.com/ws');
+    expect(s.network.serverUrl).toBe('wss://livemessenger.flownie.com/ws');
     expect(s.invalidServerUrl).toBe(true);
     expect(s.sound).toBe(true);
   });

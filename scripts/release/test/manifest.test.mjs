@@ -18,7 +18,7 @@ describe('toShippingManifest', () => {
     const m = toShippingManifest(dev);
     expect(m.name).toBe('kiro-live-messenger');
     expect(m.publisher).toBe('savhascelik');
-    expect(m.homepage).toBe('https://live.flownie.com');
+    expect(m.homepage).toBe('https://livemessenger.flownie.com');
     expect(m.repository.url).toBe('https://github.com/savhascelik/kiro-live-messenger.git');
     expect(m.main).toBe('./dist/extension.cjs');
     expect(m.engines).toEqual({ vscode: '^1.100.0' });

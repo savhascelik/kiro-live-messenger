@@ -4,7 +4,7 @@ import { validateServerUrl } from '../src/url';
 
 describe('validateServerUrl', () => {
   it('accepts wss and local ws only', () => {
-    expect(validateServerUrl('wss://live.flownie.com/ws').ok).toBe(true);
+    expect(validateServerUrl('wss://livemessenger.flownie.com/ws').ok).toBe(true);
     expect(validateServerUrl('ws://localhost:8080/ws').ok).toBe(true);
     expect(validateServerUrl('ws://127.0.0.1:1/ws').ok).toBe(true);
   });

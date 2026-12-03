@@ -2,7 +2,7 @@
 
 A retro desktop-messenger side panel for Kiro, inspired by mid-2000s desktop messengers. Your Kiro windows and workflow subagents show up as buddies, and an opt-in global lounge lets you chat and Nudge other developers while Kiro works.
 
-Live showcase: https://live.flownie.com
+Live showcase: https://livemessenger.flownie.com
 
 ## Groups
 

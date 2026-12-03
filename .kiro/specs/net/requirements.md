@@ -2,7 +2,7 @@
 
 ## Summary
 
-The net track builds two things. `apps/relay` is a lightweight, Docker-deployable Node WebSocket relay served at `wss://live.flownie.com/ws` that also serves the built web showcase over HTTP and enforces every limit and protection server-side. `packages/net-client` is the library the Extension Host uses to talk to that relay: Ed25519 identity and `@handle` claim with `node:crypto`, a reconnecting WebSocket client, the outbound sanitizer and client-side limits. Neither part ever handles code, prompts, file paths or other local Kiro data.
+The net track builds two things. `apps/relay` is a lightweight, Docker-deployable Node WebSocket relay served at `wss://livemessenger.flownie.com/ws` that also serves the built web showcase over HTTP and enforces every limit and protection server-side. `packages/net-client` is the library the Extension Host uses to talk to that relay: Ed25519 identity and `@handle` claim with `node:crypto`, a reconnecting WebSocket client, the outbound sanitizer and client-side limits. Neither part ever handles code, prompts, file paths or other local Kiro data.
 
 ## Functional requirements (EARS)
 

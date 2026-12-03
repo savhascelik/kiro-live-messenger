@@ -2,7 +2,7 @@
 
 A retro desktop-messenger side panel for Kiro, inspired by mid-2000s desktop messengers. Your Kiro windows and workflow subagents show up as live buddies, and an opt-in global lounge lets you chat and Nudge other Kiro developers while your agent works.
 
-Website and live lounge: https://live.flownie.com
+Website and live lounge: https://livemessenger.flownie.com
 
 ## Features
 
@@ -25,7 +25,7 @@ Website and live lounge: https://live.flownie.com
 | --- | --- | --- |
 | `kiroLiveMessenger.status.mode` | `auto` | auto, online, busy or offline |
 | `kiroLiveMessenger.network.enabled` | `false` | Connect to the relay |
-| `kiroLiveMessenger.network.serverUrl` | `wss://live.flownie.com/ws` | Relay URL (`ws://` only for localhost) |
+| `kiroLiveMessenger.network.serverUrl` | `wss://livemessenger.flownie.com/ws` | Relay URL (`ws://` only for localhost) |
 | `kiroLiveMessenger.network.searchable` | `false` | Appear in directory search |
 | `kiroLiveMessenger.network.allowNudges` | `false` | Let others Nudge you |
 | `kiroLiveMessenger.sound.enabled` | `true` | Synthesized sounds |

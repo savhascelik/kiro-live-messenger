@@ -21,8 +21,8 @@ describe('resolveStaticPath', () => {
 
 describe('buildCsp', () => {
   it('maps http origins to ws origins and keeps the policy strict', () => {
-    const csp = buildCsp(['https://live.flownie.com', 'http://localhost:8080']);
-    expect(csp).toContain("connect-src 'self' wss://live.flownie.com ws://localhost:8080");
+    const csp = buildCsp(['https://livemessenger.flownie.com', 'http://localhost:8080']);
+    expect(csp).toContain("connect-src 'self' wss://livemessenger.flownie.com ws://localhost:8080");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toMatch(/https?:\/\/(?!localhost)/);
