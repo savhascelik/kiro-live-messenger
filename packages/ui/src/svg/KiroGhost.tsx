@@ -1,5 +1,8 @@
 import { useId } from 'react';
 
+/** Ghost outline in a 32x32 box, shared with the sign-in twins. */
+export const GHOST_PATH = 'M6 28 V14 a10 10 0 0 1 20 0 V28 l-3.3 -3 l-3.3 3 l-3.4 -3 l-3.3 3 l-3.4 -3 Z';
+
 /** Our own glowing ghost mascot. */
 export function KiroGhost({ size = 18 }: { size?: number }) {
   const id = useId();

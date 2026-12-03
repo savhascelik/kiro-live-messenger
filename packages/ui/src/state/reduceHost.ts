@@ -1,15 +1,11 @@
 import type { ChatMsg, HostToWebview, UserPresence } from '@kiro-live-messenger/protocol';
 import { noticeText } from './notices';
-import { MAX_DM_MESSAGES, MAX_LOBBY_MESSAGES, MAX_SUMMARIES, MAX_TOASTS } from './types';
+import { addToast, systemToast } from './toasts';
+import { MAX_DM_MESSAGES, MAX_LOBBY_MESSAGES, MAX_SUMMARIES } from './types';
 import type { UiState } from './types';
 
 function cap<T>(list: T[], max: number): T[] {
   return list.length > max ? list.slice(list.length - max) : list;
-}
-
-function addToast(state: UiState, text: string, at: number): UiState {
-  const toast = { id: state.nextId, text, at };
-  return { ...state, nextId: state.nextId + 1, toasts: [...state.toasts, toast].slice(-MAX_TOASTS) };
 }
 
 function patchUser(list: UserPresence[], user: UserPresence): UserPresence[] {
@@ -34,21 +30,27 @@ function withMessage(state: UiState, channel: 'lobby' | 'dm', msg: ChatMsg, own:
 function reduceCrewEvent(state: UiState, event: Extract<HostToWebview, { type: 'crew/event' }>['event'], at: number): UiState {
   switch (event.kind) {
     case 'signedIn':
-      return addToast(state, `${event.displayName} has signed in`, at);
+      return addToast(state, { kind: 'signedIn', name: event.displayName, text: 'has just signed in', seed: event.buddyId }, at);
     case 'taskStarted':
       return { ...state, finishedAt: null };
     case 'workflowActivity':
-      return addToast(state, `${event.displayName}: ${event.label}`, at);
+      return addToast(state, { kind: 'info', name: event.displayName, text: event.label, seed: event.buddyId }, at);
     case 'nudge':
-      return addToast(state, `${event.displayName} sent you a nudge`, at);
+      return addToast(state, { kind: 'nudge', name: event.displayName, text: 'sent you a nudge', seed: event.buddyId }, at);
     case 'summary':
       return { ...state, summaries: [event.summary, ...state.summaries].slice(0, MAX_SUMMARIES) };
     case 'allFinished':
-      return { ...state, finishedAt: event.at };
+      return addToast({ ...state, finishedAt: event.at }, { kind: 'finished', name: 'Kiro', text: 'has finished its work', seed: 'kiro' }, at);
   }
 }
 
 export function reduceHost(state: UiState, msg: HostToWebview, at: number): UiState {
+  const toast = systemToast(state, msg);
+  const next = applyHost(state, msg, at);
+  return toast ? addToast(next, toast, at) : next;
+}
+
+function applyHost(state: UiState, msg: HostToWebview, at: number): UiState {
   const net = state.net;
   switch (msg.type) {
     case 'init':
@@ -80,11 +82,15 @@ export function reduceHost(state: UiState, msg: HostToWebview, at: number): UiSt
     case 'net/message':
       return withMessage(state, msg.channel, msg.msg, msg.own);
     case 'net/nudge':
-      return addToast(state, `@${msg.from} sent you a nudge`, at);
+      return addToast(state, { kind: 'nudge', name: `@${msg.from}`, text: 'sent you a nudge', seed: msg.from }, at);
     case 'net/contactRequest':
       return net.requestsIn.includes(msg.from)
         ? state
-        : addToast({ ...state, net: { ...net, requestsIn: [...net.requestsIn, msg.from] } }, `@${msg.from} wants to add you`, at);
+        : addToast(
+            { ...state, net: { ...net, requestsIn: [...net.requestsIn, msg.from] } },
+            { kind: 'info', name: `@${msg.from}`, text: 'wants to add you', seed: msg.from },
+            at,
+          );
     case 'net/searchResults':
       return { ...state, net: { ...net, search: { query: msg.query, results: msg.results } } };
     case 'net/notice':

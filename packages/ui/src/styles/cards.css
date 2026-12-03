@@ -68,32 +68,3 @@
   border-color: #e39a94;
   color: #7a1c14;
 }
-
-.klm-toasts {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  left: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  pointer-events: none;
-}
-
-.klm-toast {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 5px 8px;
-  color: #ffffff;
-  background: #16324f;
-  border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  pointer-events: auto;
-  animation: klm-slide 220ms ease-out;
-}
-
-.klm-toast .klm-icon-btn {
-  color: #ffffff;
-}

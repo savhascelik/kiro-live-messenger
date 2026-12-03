@@ -5,6 +5,7 @@ import { createWebviewPort } from './webviewPort';
 
 declare function acquireVsCodeApi(): VsCodeApiLike;
 
+document.documentElement.classList.add('klm-webview');
 const api = acquireVsCodeApi();
 const port = createWebviewPort(api, window as unknown as MessageTarget);
 const container = document.getElementById('root');

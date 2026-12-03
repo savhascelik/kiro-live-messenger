@@ -15,6 +15,14 @@ body {
   margin: 0;
   height: 100%;
 }
+/* Side panel: the window fills the whole view height, no host padding, no page scroll. */
+.klm-webview body {
+  padding: 0;
+  overflow: hidden;
+}
+.klm-webview #root {
+  height: 100%;
+}
 
 .klm-root {
   box-sizing: border-box;

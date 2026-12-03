@@ -3,6 +3,8 @@ import type { WebviewToHost } from '@kiro-live-messenger/protocol';
 import { DemoRibbon } from '../components/chrome/DemoRibbon';
 import { ErrorBoundary } from '../components/chrome/ErrorBoundary';
 import { NoticeBar } from '../components/chrome/NoticeBar';
+import { SigningIn } from '../components/chrome/SigningIn';
+import { StatusStrip } from '../components/chrome/StatusStrip';
 import { Tabs } from '../components/chrome/Tabs';
 import { Toasts } from '../components/chrome/Toasts';
 import { Window } from '../components/chrome/Window';
@@ -18,10 +20,12 @@ import '../styles/list.css';
 import '../styles/chat.css';
 import '../styles/cards.css';
 import '../styles/effects.css';
+import '../styles/alerts.css';
 import { AppContext } from './context';
 import type { AppCtx } from './context';
 import { ContactsTab, CrewTab, LoungeTab } from './Tabs';
 import { useEffectsRunner } from './useEffectsRunner';
+import { useSignIn } from './useSignIn';
 
 export function MessengerApp({ port, surface }: { port: HostPort; surface: Surface }) {
   const [state, send] = useReducer(reducer, surface, initialState);
@@ -29,6 +33,7 @@ export function MessengerApp({ port, surface }: { port: HostPort; surface: Surfa
   stateRef.current = state;
   const root = useRef<HTMLDivElement | null>(null);
   const runner = useEffectsRunner(root, state.settings.sound);
+  const signIn = useSignIn(state.status?.effective, state.status?.network.connection);
 
   useEffect(() => {
     const unsubscribe = port.subscribe((msg) => {
@@ -48,7 +53,7 @@ export function MessengerApp({ port, surface }: { port: HostPort; surface: Surfa
   return (
     <AppContext.Provider value={ctx}>
       <div ref={root} className="klm-root" data-surface={surface}>
-        <Window>
+        <Window onReplay={signIn.play}>
           {state.demoActive ? <DemoRibbon /> : null}
           <SelfHeader />
           <Tabs />
@@ -56,6 +61,8 @@ export function MessengerApp({ port, surface }: { port: HostPort; surface: Surfa
           <div className="klm-content">
             <ErrorBoundary key={tab}>{tab === 'crew' ? <CrewTab /> : tab === 'lounge' ? <LoungeTab /> : <ContactsTab />}</ErrorBoundary>
           </div>
+          <StatusStrip />
+          {signIn.active ? <SigningIn name={state.status?.network.handle ? `@${state.status.network.handle}` : state.selfName || 'Kiro'} onSkip={signIn.skip} /> : null}
           <Toasts />
         </Window>
       </div>

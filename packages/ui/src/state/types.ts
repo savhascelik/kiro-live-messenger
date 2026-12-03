@@ -13,11 +13,17 @@ import type {
 export type Tab = 'crew' | 'lounge' | 'contacts';
 export type Surface = 'webview' | 'showcase';
 
+export type ToastKind = 'signedIn' | 'online' | 'finished' | 'joined' | 'nudge' | 'info';
+/** A classic slide-up system alert: `name` is bold, `text` is the line under it, `seed` picks the avatar. */
 export interface Toast {
   id: number;
+  kind: ToastKind;
+  name: string;
   text: string;
+  seed: string;
   at: number;
 }
+export type ToastInput = Omit<Toast, 'id' | 'at'>;
 export interface Notice {
   text: string;
   level: 'info' | 'error';

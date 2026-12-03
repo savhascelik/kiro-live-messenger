@@ -1,5 +1,6 @@
 import { NUDGE_RECEIVE_MIN_GAP_MS } from '@kiro-live-messenger/protocol';
 import type { HostToWebview } from '@kiro-live-messenger/protocol';
+import { systemToast } from './toasts';
 import type { UiState } from './types';
 
 export type SoundName = 'signIn' | 'message' | 'nudge' | 'finished';
@@ -18,6 +19,12 @@ export function effectsFor(msg: HostToWebview, state: UiState, lastShakeAt: numb
       if (msg.event.kind === 'nudge') return nudge();
       if (msg.event.kind === 'allFinished') return sound('finished');
       return [];
+    case 'init':
+      return sound('signIn');
+    case 'settings':
+      return msg.demoActive && !state.demoActive ? sound('signIn') : [];
+    case 'net/lobbyMember':
+      return systemToast(state, msg) ? sound('signIn') : [];
     case 'net/nudge':
       return nudge();
     case 'net/message':

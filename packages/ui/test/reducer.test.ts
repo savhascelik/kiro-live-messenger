@@ -34,7 +34,7 @@ describe('reduceHost', () => {
     let s = fresh();
     for (let i = 0; i < 5; i++) s = host(s, { type: 'crew/event', event: { kind: 'signedIn', buddyId: `b${i}`, displayName: `N${i}` } });
     expect(s.toasts).toHaveLength(3);
-    expect(s.toasts[2]?.text).toBe('N4 has signed in');
+    expect(s.toasts[2]).toMatchObject({ kind: 'signedIn', name: 'N4', text: 'has just signed in', seed: 'b4' });
   });
 
   it('keeps at most 5 summaries, newest first, and tracks finished state', () => {

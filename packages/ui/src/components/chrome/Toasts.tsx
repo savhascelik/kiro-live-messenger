@@ -1,21 +1,44 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../app/context';
 import type { Toast } from '../../state/types';
+import { Avatar } from '../../svg/Avatar';
 import { CloseIcon } from '../../svg/icons';
+import { KiroGhost } from '../../svg/KiroGhost';
 
-const TOAST_MS = 4000;
+export const TOAST_MS = 4500;
+export const TOAST_LEAVE_MS = 260;
 
-function ToastItem({ toast, onDone }: { toast: Toast; onDone: (id: number) => void }) {
+/** A slide-up system alert in the bottom corner, with a Luna title bar and a framed avatar. */
+function ToastCard({ toast, onDone }: { toast: Toast; onDone: (id: number) => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
   useEffect(() => {
-    const timer = setTimeout(() => onDone(toast.id), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast.id, onDone]);
+    const leave = setTimeout(() => setLeaving(true), TOAST_MS - TOAST_LEAVE_MS);
+    const done = setTimeout(() => doneRef.current(toast.id), TOAST_MS);
+    return () => {
+      clearTimeout(leave);
+      clearTimeout(done);
+    };
+  }, [toast.id]);
   return (
-    <div className="klm-toast" role="status">
-      <span>{toast.text}</span>
-      <button type="button" className="klm-icon-btn" aria-label="Dismiss" onClick={() => onDone(toast.id)}>
-        <CloseIcon />
-      </button>
+    <div className={`klm-toast klm-toast-${toast.kind}${leaving ? ' is-leaving' : ''}`} role="status">
+      <div className="klm-toast-title">
+        <KiroGhost size={12} />
+        <span>Kiro Live Messenger</span>
+        <button type="button" className="klm-icon-btn" aria-label="Dismiss" onClick={() => onDone(toast.id)}>
+          <CloseIcon />
+        </button>
+      </div>
+      <div className="klm-toast-body">
+        <span className="klm-toast-frame">
+          <Avatar seed={toast.seed} size={36} />
+        </span>
+        <span className="klm-toast-text">
+          <b>{toast.name}</b>
+          <span>{toast.text}</span>
+        </span>
+      </div>
     </div>
   );
 }
@@ -24,9 +47,9 @@ export function Toasts() {
   const { state, dispatch } = useApp();
   const done = (id: number): void => dispatch({ type: 'dismissToast', id });
   return (
-    <div className="klm-toasts">
+    <div className="klm-toasts" aria-live="polite">
       {state.toasts.map((t) => (
-        <ToastItem key={t.id} toast={t} onDone={done} />
+        <ToastCard key={t.id} toast={t} onDone={done} />
       ))}
     </div>
   );
