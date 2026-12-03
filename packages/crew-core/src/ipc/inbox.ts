@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { redactSecrets } from '@kiro-live-messenger/protocol';
+import { writeFileAtomic } from '../fsAtomic';
 
 export type InboxEntry =
   | { id: string; kind: 'prompt'; fromCwdKey: string; fromName: string; text: string; at: number }
@@ -9,6 +10,7 @@ export type InboxEntry =
 
 const MAX_INBOX_LINES = 60;
 const KEEP_INBOX_LINES = 30;
+const MAX_SEEN = 500; // well above MAX_INBOX_LINES, so every line still in the file is remembered
 
 export function cwdKeyFromBuddyId(buddyId: string): string | null {
   return buddyId.startsWith('window:') && buddyId.length > 7 ? buddyId.slice(7) : null;
@@ -52,13 +54,17 @@ function capFile(file: string): void {
     const raw = fs.readFileSync(file, 'utf8');
     const lines = raw.split('\n').filter(Boolean);
     if (lines.length <= MAX_INBOX_LINES) return;
-    fs.writeFileSync(file, `${lines.slice(-KEEP_INBOX_LINES).join('\n')}\n`, 'utf8');
+    writeFileAtomic(file, `${lines.slice(-KEEP_INBOX_LINES).join('\n')}\n`);
   } catch {
     /* ignore */
   }
 }
 
-/** Tails a window's own local inbox file from the moment `start()` is called. */
+/**
+ * Tails a window's own local inbox file from the moment `start()` is called. Ids already in the
+ * file at start are remembered, so when another window caps (rewrites) the file and the offset
+ * resets, old prompts are never delivered again.
+ */
 export class InboxTailer {
   private readonly file: string;
   private offset = 0;
@@ -74,10 +80,24 @@ export class InboxTailer {
 
   start(): void {
     try {
-      this.offset = fs.existsSync(this.file) ? fs.statSync(this.file).size : 0;
+      const buf = fs.existsSync(this.file) ? fs.readFileSync(this.file) : Buffer.alloc(0);
+      this.offset = buf.length;
+      for (const line of buf.toString('utf8').split('\n')) this.remember(line);
     } catch {
       this.offset = 0;
     }
+  }
+  private remember(line: string): void {
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (isInboxEntry(parsed)) this.mark(parsed.id);
+    } catch {
+      /* not an entry */
+    }
+  }
+  private mark(id: string): void {
+    this.seen.add(id);
+    if (this.seen.size > MAX_SEEN) this.seen.delete(this.seen.values().next().value as string);
   }
 
   poll(): void {
@@ -98,8 +118,7 @@ export class InboxTailer {
         try {
           const parsed: unknown = JSON.parse(line);
           if (!isInboxEntry(parsed) || this.seen.has(parsed.id)) continue;
-          this.seen.add(parsed.id);
-          if (this.seen.size > 200) this.seen.delete(this.seen.values().next().value as string);
+          this.mark(parsed.id);
           this.onEntry(parsed);
         } catch {
           /* skip malformed line */

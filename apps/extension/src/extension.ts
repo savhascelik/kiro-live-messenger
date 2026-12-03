@@ -12,6 +12,7 @@ import { createLogger } from './log';
 import { NetAlerts } from './net/alerts';
 import { IDENTITY_KEY, SecretIdentityStore } from './net/secretIdentityStore';
 import { NetService } from './net/netService';
+import { openKiroChatInput } from './crew/kiroChat';
 import { WindowLeader } from './net/windowLeader';
 import { PanelBridge } from './panel/bridge';
 import { MessengerViewProvider, VIEW_ID } from './panel/provider';
@@ -141,8 +142,7 @@ export function activate(context: vscode.ExtensionContext): void {
     homeDir, now: Date.now, selfCwd: folder?.uri.fsPath ?? null, selfName: workspaceName,
     isTrusted: () => vscode.workspace.isTrusted,
     post, notice, status, log,
-    openChatInput: (text) =>
-      vscode.commands.executeCommand('workbench.action.chat.open', { query: text, isPartialQuery: true }),
+    openChatInput: (text) => openKiroChatInput(vscode.commands, text),
     copyClipboard: (text) => vscode.env.clipboard.writeText(text),
     showInfo: (message) => vscode.window.showInformationMessage(message),
     watchFolder: (dir, onChange, pattern = '*.jsonl') => {

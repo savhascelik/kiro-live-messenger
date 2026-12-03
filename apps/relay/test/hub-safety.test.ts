@@ -1,6 +1,24 @@
 import { CONTACT_REQUEST_RATE, CONTACT_REQUEST_RESEND_MS } from '@kiro-live-messenger/protocol';
 import { describe, expect, it } from 'vitest';
-import { makeHub, send, user } from './hub-helpers';
+import { Hub } from '../src/hub/hub';
+import { MemoryStore } from '../src/store/memoryStore';
+import { makeHub, send, silent, user } from './hub-helpers';
+
+describe('directory broadcast throttle', () => {
+  it('coalesces a burst of status changes into one leading and one trailing broadcast', async () => {
+    const hub = new Hub({ store: new MemoryStore(), logger: silent, directoryEveryMs: 50 });
+    const viewer = user(hub, 'viewer');
+    const flipper = user(hub, 'flipper', { prefs: { searchable: true, allowNudges: false } });
+    await new Promise((r) => setTimeout(r, 150));
+    const before = viewer.of('directory').length;
+    for (let i = 0; i < 20; i++) send(hub, flipper, { t: 'status', status: i % 2 ? 'busy' : 'online', pm: '' });
+    expect(viewer.of('directory').length - before).toBe(1);
+    await new Promise((r) => setTimeout(r, 80));
+    expect(viewer.of('directory').length - before).toBe(2);
+    expect(viewer.of('directory').at(-1)?.users[0]).toMatchObject({ handle: 'flipper', status: 'busy' });
+    hub.dispose();
+  });
+});
 
 describe('contact request protection', () => {
   it('never lets a blocked user reach the blocker again, by request, message or nudge', () => {

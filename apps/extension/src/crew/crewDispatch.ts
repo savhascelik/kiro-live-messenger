@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { appendInboxEntry, cwdKeyFromBuddyId } from '@kiro-live-messenger/crew-core';
 import type { InboxEntry } from '@kiro-live-messenger/crew-core';
 import type { HostToWebview, NoticeCode } from '@kiro-live-messenger/protocol';
-import type { KiroCliRunner } from './kiroCliRunner';
+import type { KiroCliFailure, KiroCliRunner } from './kiroCliRunner';
 
 export interface CrewDispatchDeps {
   inboxDir: string;
@@ -22,6 +22,19 @@ export interface CrewDispatchDeps {
 }
 
 const CLIPBOARD_NOTE = 'Prompt copied to clipboard — paste in Kiro chat';
+const CLI_FAILURE: Record<KiroCliFailure, string> = {
+  unavailable: 'Kiro CLI (kiro-cli) was not found. Install it, or use "Send to Kiro Window" to open the prompt in Kiro IDE chat.',
+  signed_out: 'Kiro CLI is not signed in. Run "kiro-cli login" in a terminal yourself, or use "Send to Kiro Window".',
+  timeout: 'Kiro CLI did not answer within 30 s. Use "Send to Kiro Window" to open the prompt in Kiro IDE chat.',
+  empty: 'Kiro CLI returned no answer. Use "Send to Kiro Window" to open the prompt in Kiro IDE chat.',
+};
+function isDirectory(dir: string): boolean {
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
+}
 
 /** Local IPC prompt dispatch & Kiro CLI bridge for Crew windows (never touches network). */
 export class CrewDispatch {
@@ -91,14 +104,12 @@ export class CrewDispatch {
       return;
     }
     const cwd = d.cwdForBuddy(targetBuddyId);
-    if (!cwd || !fs.existsSync(cwd)) {
+    if (!cwd || !isDirectory(cwd)) {
       d.post({ type: 'crew/promptMessage', buddyId: targetBuddyId, from: label, text: 'Target workspace folder is not available on disk.', role: 'system', at: d.now() });
       return;
     }
     const res = await d.runCli(cwd, text, 30_000);
-    const reply = res.ok
-      ? res.text
-      : 'Kiro CLI (kiro-cli) is unavailable or timed out. Use "Send to Kiro Window" to open the prompt in Kiro IDE chat.';
+    const reply = res.ok ? res.text : CLI_FAILURE[res.reason];
     d.post({ type: 'crew/promptMessage', buddyId: targetBuddyId, from: label, text: reply, role: 'assistant', at: d.now() });
   }
 

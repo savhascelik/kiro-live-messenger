@@ -20,3 +20,4 @@ export { StatusMachine } from './status/statusMachine';
 export type { StatusOptions, StatusResult } from './status/statusMachine';
 export * from './windows/registry';
 export * from './ipc/inbox';
+export { pruneTempFiles, writeFileAtomic } from './fsAtomic';

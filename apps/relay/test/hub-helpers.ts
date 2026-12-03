@@ -25,7 +25,7 @@ export const NONCE = 'N'.repeat(43);
 export const silent = { log: () => undefined, ipHash: () => 'x' };
 
 export function makeHub(now: () => number = Date.now) {
-  return new Hub({ store: new MemoryStore(), logger: silent, now });
+  return new Hub({ store: new MemoryStore(), logger: silent, now, directoryEveryMs: 0 });
 }
 
 export function keyHello(handle: string, over: Partial<Pick<Hello, 'status' | 'prefs' | 'pm'>> = {}, id = generateIdentity()): Hello {

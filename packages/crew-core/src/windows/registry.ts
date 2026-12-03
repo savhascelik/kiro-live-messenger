@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pruneTempFiles, writeFileAtomic } from '../fsAtomic';
 import { cwdKeyOf } from '../model/session';
 
 export const WINDOW_HEARTBEAT_MS = 8000;
@@ -49,13 +50,7 @@ function isOpenWindowEntry(v: unknown): v is OpenWindowEntry {
 }
 
 export function writeWindowPresence(windowsDir: string, entry: OpenWindowEntry): void {
-  try {
-    fs.mkdirSync(windowsDir, { recursive: true });
-    const file = path.join(windowsDir, `${safeWindowId(entry.id)}.json`);
-    fs.writeFileSync(file, JSON.stringify(entry), 'utf8');
-  } catch {
-    /* ignore local disk contention */
-  }
+  writeFileAtomic(path.join(windowsDir, `${safeWindowId(entry.id)}.json`), JSON.stringify(entry));
 }
 
 export function removeWindowPresence(windowsDir: string, id: string): void {
@@ -66,7 +61,10 @@ export function removeWindowPresence(windowsDir: string, id: string): void {
   }
 }
 
-/** Reads active open-window files and prunes entries older than 25s. */
+/**
+ * Reads active open-window files and prunes entries older than 25 s. A file that does not parse
+ * is only removed once it is that old too, so a reader never deletes a live window's file.
+ */
 export function readOpenWindows(windowsDir: string, now: number): OpenWindowEntry[] {
   if (!fs.existsSync(windowsDir)) return [];
   const out: OpenWindowEntry[] = [];
@@ -88,12 +86,13 @@ export function readOpenWindows(windowsDir: string, now: number): OpenWindowEntr
       out.push(parsed);
     } catch {
       try {
-        fs.rmSync(file, { force: true });
+        if (now - fs.statSync(file).mtimeMs > WINDOW_STALE_MS) fs.rmSync(file, { force: true });
       } catch {
         /* ignore */
       }
     }
   }
+  pruneTempFiles(windowsDir, now, WINDOW_STALE_MS);
   return out;
 }
 

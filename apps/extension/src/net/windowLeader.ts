@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeFileAtomic } from '@kiro-live-messenger/crew-core';
 
 export const LEADER_STALE_MS = 60_000;
 const HEARTBEAT_MS = 25_000;
@@ -75,12 +76,8 @@ export class WindowLeader {
   }
 
   claim(): void {
-    try {
-      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-      fs.writeFileSync(this.filePath, JSON.stringify({ id: this.id, at: this.now() }), 'utf8');
-    } catch {
-      /* ignore disk contention */
-    }
+    // Atomic, so another window never reads a half-written record and steals leadership.
+    writeFileAtomic(this.filePath, JSON.stringify({ id: this.id, at: this.now() }));
   }
 
   dispose(): void {

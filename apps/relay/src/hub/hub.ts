@@ -15,7 +15,8 @@ import type { Logger } from '../log';
 import type { Store, UserRecord } from '../store/types';
 import type { Conn, Hello } from '../ws/connection';
 import * as contacts from './contacts';
-import { broadcastDirectory } from './directory';
+import { createDirectoryScheduler, sendDirectory } from './directory';
+import type { DirectoryScheduler } from './directory';
 import { directMessage } from './direct';
 import { nudge } from './nudge';
 import { broadcastPresence, presenceView } from './presence';
@@ -25,12 +26,15 @@ export interface HubDeps {
   store: Store;
   logger: Logger;
   now?: () => number;
+  /** Minimum gap between directory broadcasts (default 1000 ms; 0 = immediate). */
+  directoryEveryMs?: number;
 }
 
 /** Routes signed-in users' frames. Only contacts, 1:1 messages and nudges; there is no public room. */
 export class Hub {
   private readonly ctx: HubContext;
   private readonly owner = new Map<Conn, OnlineUser>();
+  private readonly directory: DirectoryScheduler;
 
   constructor(deps: HubDeps) {
     const now = deps.now ?? Date.now;
@@ -42,6 +46,11 @@ export class Hub {
       nudgeCooldown: new CooldownMap(NUDGE_COOLDOWN_MS, now),
       declined: new CooldownMap(CONTACT_REQUEST_RESEND_MS, now),
     };
+    this.directory = createDirectoryScheduler(this.ctx, deps.directoryEveryMs ?? 1000);
+  }
+
+  dispose(): void {
+    this.directory.dispose();
   }
 
   connectionCount(): number {
@@ -74,7 +83,8 @@ export class Hub {
       contacts: rec.contacts.map((h) => presenceView(this.ctx, h)), requestsIn: rec.requestsIn, blocked: rec.blocked,
     });
     broadcastPresence(this.ctx, user);
-    broadcastDirectory(this.ctx);
+    sendDirectory(this.ctx, rec.handle);
+    this.directory.request();
     return true;
   }
 
@@ -88,12 +98,12 @@ export class Hub {
         u.status = frame.status;
         u.pm = pm.ok ? pm.text : '';
         broadcastPresence(ctx, u);
-        return broadcastDirectory(ctx);
+        return this.directory.request();
       }
       case 'prefs':
         ctx.store.update(u.handle, (r) => void ((r.searchable = frame.searchable), (r.allowNudges = frame.allowNudges)));
         broadcastPresence(ctx, u);
-        return broadcastDirectory(ctx);
+        return this.directory.request();
       case 'dm': return directMessage(ctx, u, conn, frame.id, frame.to, frame.text);
       case 'nudge': return nudge(ctx, u, conn, frame.id, frame.to);
       case 'search': return contacts.search(ctx, u, conn, frame.id, frame.query);
@@ -118,7 +128,7 @@ export class Hub {
       const other = this.ctx.users.get(h);
       if (other?.rec.contacts.includes(u.handle)) for (const c of other.connections) c.send({ t: 'presence', user: offline });
     }
-    broadcastDirectory(this.ctx);
+    this.directory.request();
   }
 
   private reject(conn: Conn, code: HelloErrorCode): false {

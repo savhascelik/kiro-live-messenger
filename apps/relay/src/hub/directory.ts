@@ -33,3 +33,38 @@ export function broadcastDirectory(ctx: HubContext): void {
     sendAll(u, { t: 'directory', users: directoryFor(ctx, u) });
   }
 }
+
+export interface DirectoryScheduler {
+  request(): void;
+  dispose(): void;
+}
+
+/**
+ * Coalesces directory broadcasts. Building every viewer's directory costs O(users^2), so a
+ * client that flips its status many times a second must not trigger a full rebuild each time:
+ * at most one broadcast runs per `everyMs` (leading edge now, one trailing run for the rest).
+ * `everyMs <= 0` broadcasts immediately (unit tests).
+ */
+export function createDirectoryScheduler(ctx: HubContext, everyMs: number): DirectoryScheduler {
+  let last = Number.NEGATIVE_INFINITY;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const run = (): void => {
+    timer = null;
+    last = ctx.now();
+    broadcastDirectory(ctx);
+  };
+  return {
+    request() {
+      if (everyMs <= 0) return broadcastDirectory(ctx);
+      if (timer !== null) return;
+      const wait = last + everyMs - ctx.now();
+      if (wait <= 0) return run();
+      timer = setTimeout(run, wait);
+      timer.unref?.();
+    },
+    dispose() {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    },
+  };
+}

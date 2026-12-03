@@ -69,6 +69,7 @@ export async function startRelay(overrides: Partial<RelayConfig> = {}, deps: Rel
     port,
     async close() {
       upgrade.close();
+      hub.dispose();
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await store.flush();

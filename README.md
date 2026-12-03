@@ -1,17 +1,21 @@
 # Kiro Live Messenger
 
-A retro desktop-messenger side panel for Kiro, inspired by mid-2000s desktop messengers. Your Kiro windows and workflow subagents show up as buddies, and opt-in private contacts let you chat 1:1 and Nudge other developers while Kiro works.
+A retro desktop-messenger side panel for Kiro, inspired by mid-2000s desktop messengers. Your open Kiro windows and workflow subagents show up as buddies you can send prompts to, and opt-in private contacts let you chat 1:1 and Nudge other developers while Kiro works.
 
 Live showcase: https://livemessenger.flownie.com
 
 ## Groups
 
-- **Local Kiro Crew** (offline, default): each Kiro window and each workflow subagent session is a buddy with live status, a typing indicator, Nudge on failing tests and a summary card on Stop.
-- **Private contacts** (opt-in): @handle claimed with an Ed25519 key, directory search (hidden by default), mutual contact requests, and 1:1 chat and Nudges between accepted contacts only. Links are refused and messages are never stored.
+- **Local Kiro Crew** (offline, default): every open Kiro window and every workflow subagent session is a buddy with live status, a typing indicator, a Nudge on failing tests and a summary card on Stop. Open a window buddy to send it a prompt: "Send to Kiro Window" fills that window's Kiro chat input without sending it, and "Ask Kiro CLI" answers with `kiro-cli` when it is installed and signed in.
+- **Private contacts** (opt-in): one-step sign-in with an @handle backed by an Ed25519 key, an optional Online Developers list, mutual contact requests, and 1:1 chat and Nudges between accepted contacts only. Links are refused and messages are never stored.
+
+## Status
+
+Auto (Open While Kiro Works), Online, Busy and Appear Offline. In Auto, chat and Nudges open while this window's Kiro is working and for 6 seconds after it stops; the rest of the time the focus shield is up. With several Kiro windows open, one leader window handles notifications.
 
 ## Privacy
 
-The network is off by default. When enabled, only your @handle, public key, status, personal message and chat text (280 characters at most) are sent. Code, prompts, file names and paths never leave your machine. The relay enforces the rate limit, the 30 s Nudge cooldown, Nudge opt-out and blocking.
+The network is off by default. When enabled, only your @handle, public key, status, personal message and the chat text you send to accepted contacts (280 characters at most) are sent. Code, prompts, file names and paths never leave your machine; Crew prompts, the window registry and the prompt inbox stay in `~/.kiro/kiro-live-messenger/`. The relay enforces the rate limits, the 30 s Nudge cooldown, Nudge opt-out and blocking.
 
 ## Install
 
@@ -27,7 +31,7 @@ npm run verify      # typecheck, test, audit, build
 npm run package     # builds kiro-live-messenger-1.0.0.vsix at the repo root
 ```
 
-Release scripts live in `scripts/release/`. Specs and steering rules are in `.kiro/`.
+Release scripts live in `scripts/release/`. Specs and steering rules are in `.kiro/`; `.kiro/specs/window-sync-and-focus/` records how the last iteration was prototyped with Kiro CLI and then audited in Kiro IDE.
 
 ## Relay
 
