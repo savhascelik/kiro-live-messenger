@@ -1,9 +1,172 @@
 {
   "name": "@kiro-live-messenger/extension",
+  "displayName": "Kiro Live Messenger",
+  "description": "A 2005 messenger in your Kiro side panel: your Kiro windows and workflow agents as buddies, plus an opt-in global lounge.",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
+  "main": "./dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "The Kiro hook is only installed in trusted workspaces."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "kiroLiveMessenger",
+          "title": "Kiro Live Messenger",
+          "icon": "media/activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "kiroLiveMessenger": [
+        {
+          "type": "webview",
+          "id": "kiroLiveMessenger.panel",
+          "name": "Messenger"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "kiroLiveMessenger.open",
+        "title": "Open Messenger",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.setStatus",
+        "title": "Set Status",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.installHook",
+        "title": "Install Kiro Hook",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.updateHook",
+        "title": "Update Kiro Hook",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.removeHook",
+        "title": "Remove Kiro Hook",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.goOnline",
+        "title": "Go Online",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.goOffline",
+        "title": "Go Offline (Appear Offline)",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.toggleDemo",
+        "title": "Toggle Demo Mode",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.resetIdentity",
+        "title": "Reset Identity",
+        "category": "Kiro Live Messenger"
+      },
+      {
+        "command": "kiroLiveMessenger.openWebsite",
+        "title": "Open Website",
+        "category": "Kiro Live Messenger"
+      }
+    ],
+    "configuration": {
+      "title": "Kiro Live Messenger",
+      "properties": {
+        "kiroLiveMessenger.status.mode": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "online",
+            "busy",
+            "offline"
+          ],
+          "enumDescriptions": [
+            "Available while any Kiro window works a prompt, Busy otherwise.",
+            "Always Available.",
+            "Always Busy (focus shield).",
+            "Appear Offline: disconnected, no network traffic."
+          ],
+          "description": "Your status mode. Every window follows it.",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.network.enabled": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Connect to the relay for the global lounge. Off by default. When on, only your @handle, public key, status, personal message and the chat text you type are sent. Code, prompts, file names and paths never leave your machine.",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.network.serverUrl": {
+          "type": "string",
+          "default": "wss://live.flownie.com/ws",
+          "pattern": "^(wss://|ws://(localhost|127\\.0\\.0\\.1)(:\\d+)?/)",
+          "description": "Relay WebSocket URL (wss://, or ws:// for localhost only).",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.network.searchable": {
+          "type": "boolean",
+          "default": false,
+          "description": "Let other users find your @handle in the directory search.",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.network.allowNudges": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow other users to Nudge (shake) your panel.",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.sound.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play synthesized messenger sounds.",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.notifications.kiroFinished": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a notification when Kiro finished in every window (Auto mode).",
+          "scope": "application"
+        },
+        "kiroLiveMessenger.demoMode": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "enumDescriptions": [
+            "On until the Kiro hook is installed.",
+            "Always show demo buddies.",
+            "Never show demo buddies."
+          ],
+          "description": "Built-in demo crew for people without the hook.",
+          "scope": "application"
+        }
+      }
+    }
+  },
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",

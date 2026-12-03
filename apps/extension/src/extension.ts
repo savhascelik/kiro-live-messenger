@@ -1,0 +1,218 @@
+import os from 'node:os';
+import * as vscode from 'vscode';
+import { RelayClient, createWsSocket } from '@kiro-live-messenger/net-client';
+import type { DemoMode, HostToWebview, NoticeCode } from '@kiro-live-messenger/protocol';
+import { registerCommands } from './commands';
+import { SECTION, SETTING, readSettings } from './config';
+import type { SettingWriter } from './config';
+import { CrewService } from './crew/crewService';
+import { resolveDemoActive } from './demo';
+import { createHandlers } from './handlers';
+import { createLogger } from './log';
+import { SecretIdentityStore } from './net/secretIdentityStore';
+import { NetService } from './net/netService';
+import { PanelBridge } from './panel/bridge';
+import { MessengerViewProvider, VIEW_ID } from './panel/provider';
+import { routeWebviewMessage } from './panel/router';
+import { SetupService } from './setup/setupService';
+import { nodeRunner } from './setup/nodeRunner';
+import { StatusService } from './status/statusService';
+
+const HOMEPAGE = 'https://live.flownie.com';
+const REPOSITORY = 'https://github.com/savhascelik/kiro-live-messenger';
+let crew: CrewService | null = null;
+let net: NetService | null = null;
+
+export function activate(context: vscode.ExtensionContext): void {
+  const channel = vscode.window.createOutputChannel('Kiro Live Messenger', { log: true });
+  const log = createLogger({
+    info: (m) => channel.info(m),
+    warn: (m) => channel.warn(m),
+    error: (m) => channel.error(m),
+  });
+  const version = String((context.extension.packageJSON as { version?: unknown }).version ?? '1.0.0');
+  const homeDir = os.homedir();
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  const workspaceName = vscode.workspace.name ?? 'workspace';
+  const settings = () => readSettings((key) => vscode.workspace.getConfiguration(SECTION).get(key));
+  const write: SettingWriter = (key, value) =>
+    vscode.workspace.getConfiguration(SECTION).update(key, value, vscode.ConfigurationTarget.Global);
+  const showInfo = (message: string, action?: string) =>
+    action ? vscode.window.showInformationMessage(message, action) : vscode.window.showInformationMessage(message);
+  const bridge = new PanelBridge({
+    log,
+    now: Date.now,
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (h) => clearTimeout(h as NodeJS.Timeout),
+  });
+  const post = (msg: HostToWebview): void => bridge.post(msg);
+  const notice = (level: 'info' | 'error', code: NoticeCode): void =>
+    post({ type: 'net/notice', level, code, retryAfterMs: null });
+  const openPanel = (): void => void vscode.commands.executeCommand(`${VIEW_ID}.focus`);
+  const open = (url: string): void => void vscode.env.openExternal(vscode.Uri.parse(url));
+
+  const bar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  bar.command = 'kiroLiveMessenger.setStatus';
+  context.subscriptions.push(bar, channel);
+
+  const postSettings = (): void => {
+    const s = settings();
+    post({
+      type: 'settings',
+      settings: { sound: s.sound, notifyKiroFinished: s.notifyKiroFinished, demoMode: s.demoMode },
+      demoActive: resolveDemoActive(s.demoMode, setup.installStatus()),
+    });
+  };
+
+  const status: StatusService = new StatusService({
+    now: Date.now,
+    mode: settings().mode,
+    bar,
+    network: () => net!.networkState(),
+    isFocused: () => vscode.window.state.focused,
+    notifyEnabled: () => settings().notifyKiroFinished,
+    post,
+    showInfo,
+    openPanel,
+    writeMode: (mode) => write(SETTING.mode, mode),
+    onEffective: () => net?.evaluate(),
+  });
+  const provider = new MessengerViewProvider({
+    extensionUri: context.extensionUri,
+    bridge,
+    log,
+    onMessage: (msg) => routeWebviewMessage(msg, handlers),
+    onVisible: () => {
+      net?.onViewVisible();
+      status.setUnread(0);
+      provider.setBadge(0);
+    },
+  });
+  const netService = new NetService({
+    version,
+    settings,
+    effective: () => status.getEffective(),
+    identityStore: new SecretIdentityStore(context.secrets, log),
+    createClient: (o) => new RelayClient({ ...o, createSocket: createWsSocket }),
+    post,
+    memento: context.globalState,
+    consent: {
+      serverUrl: () => settings().network.serverUrl,
+      showModal: (message, detail, button) => vscode.window.showWarningMessage(message, { modal: true, detail }, button),
+    },
+    enableNetwork: () => write(SETTING.networkEnabled, true),
+    writePrefs: async (searchable, allowNudges) => {
+      await write(SETTING.searchable, searchable);
+      await write(SETTING.allowNudges, allowNudges);
+    },
+    confirmReset: async () =>
+      (await vscode.window.showWarningMessage(
+        'Delete your Kiro Live Messenger identity?',
+        { modal: true, detail: 'Your @handle cannot be recovered.' },
+        'Delete',
+      )) === 'Delete',
+    viewVisible: () => provider.visible,
+    onUnread: (n) => {
+      status.setUnread(n);
+      provider.setBadge(n);
+    },
+    onState: () => status.publish(),
+    log,
+  });
+  net = netService;
+  const setup: SetupService = new SetupService({
+    homeDir,
+    version,
+    isTrusted: () => vscode.workspace.isTrusted,
+    readRecorder: async () =>
+      Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, 'dist', 'recorder.mjs'))),
+    run: nodeRunner,
+    state: context.globalState,
+    log,
+    publish: (state) => post({ type: 'setup', setup: state }),
+    notice,
+    showInfo,
+    revealPanel: openPanel,
+    onInstallChanged: () => {
+      postSettings();
+      crew?.notifyChanged();
+    },
+  });
+  const handlers = createHandlers({
+    setup,
+    status,
+    net: netService,
+    write,
+    openSettings: () => void vscode.commands.executeCommand('workbench.action.openSettings', SECTION),
+    openExternal: (target) => open(target === 'homepage' ? HOMEPAGE : REPOSITORY),
+  });
+  const crewService = new CrewService({
+    homeDir,
+    now: Date.now,
+    selfCwd: folder?.uri.fsPath ?? null,
+    selfName: workspaceName,
+    post,
+    status,
+    log,
+    watchFolder: (dir, onChange) => {
+      const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dir), '*.jsonl'));
+      const subs = [w.onDidCreate(onChange), w.onDidChange(onChange), w];
+      return { dispose: () => subs.forEach((s) => s.dispose()) };
+    },
+  });
+  crew = crewService;
+
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(VIEW_ID, provider, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration(SECTION)) return;
+      const s = settings();
+      if (s.invalidServerUrl) {
+        notice('error', 'invalid_server_url');
+        log.warn('setting_invalid', { key: SETTING.serverUrl });
+      }
+      status.applyMode(s.mode);
+      postSettings();
+      netService.evaluate();
+      status.publish();
+    }),
+    vscode.workspace.onDidGrantWorkspaceTrust(() => setup.refresh()),
+    { dispose: () => (crew?.dispose(), netService.dispose()) },
+  );
+  registerCommands(context, {
+    setup,
+    status,
+    net: netService,
+    openWebsite: () => open(HOMEPAGE),
+    toggleDemo: () => {
+      const s = settings();
+      const next: DemoMode = resolveDemoActive(s.demoMode, setup.installStatus()) ? 'off' : 'on';
+      void write(SETTING.demoMode, next);
+    },
+  });
+
+  const s = settings();
+  post({
+    type: 'init',
+    version,
+    selfName: `Kiro @ ${workspaceName}`.slice(0, 80),
+    settings: { sound: s.sound, notifyKiroFinished: s.notifyKiroFinished, demoMode: s.demoMode },
+    demoActive: resolveDemoActive(s.demoMode, 'missing'),
+  });
+  post({ type: 'setup', setup: setup.state() });
+  status.publish();
+  crewService.start();
+  void (async () => {
+    try {
+      await setup.init();
+      await netService.init();
+    } catch {
+      log.error('activate_failed', { service: 'setup' });
+    }
+  })();
+}
+
+export function deactivate(): void {
+  crew?.dispose();
+  net?.dispose();
+}
