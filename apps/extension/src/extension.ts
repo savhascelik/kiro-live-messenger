@@ -202,14 +202,8 @@ export function activate(context: vscode.ExtensionContext): void {
   post({ type: 'setup', setup: setup.state() });
   status.publish();
   crewService.start();
-  void (async () => {
-    try {
-      await setup.init();
-      await netService.init();
-    } catch {
-      log.error('activate_failed', { service: 'setup' });
-    }
-  })();
+  void setup.init().catch(() => log.error('activate_failed', { service: 'setup' }));
+  void netService.init().catch(() => log.error('activate_failed', { service: 'net' }));
 }
 
 export function deactivate(): void {
