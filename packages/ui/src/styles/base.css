@@ -1,0 +1,79 @@
+:root {
+  --klm-title-top: #3d8eed;
+  --klm-title-bottom: #0a58c9;
+  --klm-bg: #eef4fd;
+  --klm-ink: #16324f;
+  --klm-muted: #4a6482;
+  --klm-border: #7ba6df;
+  --klm-accent: #0a58c9;
+  --klm-good: #1b7a1b;
+  --klm-bad: #b3261e;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+.klm-root {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 240px;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--klm-ink);
+}
+
+.klm-root *,
+.klm-root *::before,
+.klm-root *::after {
+  box-sizing: border-box;
+}
+
+.klm-root button,
+.klm-root input,
+.klm-root textarea {
+  font: inherit;
+}
+
+.klm-root :focus-visible {
+  outline: 2px solid #ffb400;
+  outline-offset: 1px;
+}
+
+.klm-root h3,
+.klm-root h4 {
+  margin: 0 0 6px;
+}
+
+.klm-root p {
+  margin: 0 0 8px;
+}
+
+.klm-root ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.klm-empty {
+  color: var(--klm-muted);
+  padding: 12px 8px;
+}
+
+.klm-bad {
+  color: var(--klm-bad);
+}
+
+.klm-good {
+  color: var(--klm-good);
+}
+
+.klm-tag {
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #d5e5fb;
+  color: var(--klm-accent);
+}

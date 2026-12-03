@@ -1,0 +1,175 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #16324f;
+  background: linear-gradient(to bottom, #cfe3fb, #eef4fd 420px);
+}
+
+.sc-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.sc-hero {
+  text-align: center;
+}
+
+.sc-hero h1 {
+  margin: 8px 0;
+  font-size: 40px;
+}
+
+.sc-cta {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+
+.sc-btn {
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: none;
+  background: linear-gradient(to bottom, #3d8eed, #0a58c9);
+  border: 1px solid #0a3f94;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sc-btn-alt {
+  color: #0a3f94;
+  background: linear-gradient(to bottom, #ffffff, #cfe0f7);
+}
+
+.sc-hint {
+  font-size: 13px;
+  color: #3a526d;
+}
+
+.sc-demo {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+}
+
+.sc-ide {
+  width: 100%;
+  max-width: 860px;
+  overflow: hidden;
+  background: #1e2230;
+  border: 1px solid #0a3f94;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(10, 63, 148, 0.35);
+}
+
+.sc-ide-title {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #c9d3e6;
+  background: #151925;
+}
+
+.sc-ide-main {
+  display: flex;
+  height: 520px;
+}
+
+.sc-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 44px;
+  padding-top: 12px;
+  align-items: center;
+  background: #151925;
+}
+
+.sc-act {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #5b6784;
+  border-radius: 4px;
+}
+
+.sc-act-on {
+  border-color: #b9a2ff;
+}
+
+.sc-editor {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: hidden;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d5def0;
+}
+
+.sc-ln {
+  display: inline-block;
+  width: 28px;
+  color: #5b6784;
+}
+
+.sc-caret {
+  display: inline-block;
+  width: 7px;
+  background: #b9a2ff;
+}
+
+.sc-panel {
+  width: 320px;
+  background: #eef4fd;
+}
+
+.sc-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.sc-feature {
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #7ba6df;
+  border-radius: 8px;
+}
+
+.sc-feature h2,
+.sc-privacy h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.sc-privacy {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.sc-footer {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 32px;
+  font-size: 13px;
+}
+
+.sc-footer a {
+  color: #0a58c9;
+}
+
+@media (max-width: 700px) {
+  .sc-editor,
+  .sc-activity {
+    display: none;
+  }
+
+  .sc-panel {
+    width: 100%;
+  }
+}

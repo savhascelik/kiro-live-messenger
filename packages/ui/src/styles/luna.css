@@ -1,0 +1,233 @@
+.klm-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid #0a3f94;
+  border-radius: 6px 6px 0 0;
+  background: var(--klm-bg);
+  overflow: hidden;
+  position: relative;
+}
+
+.klm-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  color: #ffffff;
+  font-weight: 700;
+  background: linear-gradient(to bottom, var(--klm-title-top), var(--klm-title-bottom));
+}
+
+.klm-titlebar::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+.klm-title {
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+
+.klm-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.klm-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.klm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  color: var(--klm-ink);
+  border: 1px solid var(--klm-border);
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #ffffff 0%, #e6effb 50%, #cfe0f7 51%, #e3eefc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+}
+
+.klm-btn:hover:not(:disabled) {
+  border-color: var(--klm-accent);
+}
+
+.klm-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.klm-btn-primary {
+  font-weight: 600;
+}
+
+.klm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  color: var(--klm-accent);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.klm-icon-btn:hover:not(:disabled) {
+  border-color: var(--klm-border);
+  background: #ffffff;
+}
+
+.klm-icon-btn:disabled {
+  opacity: 0.4;
+}
+
+.klm-link {
+  color: var(--klm-accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.klm-ribbon {
+  position: absolute;
+  top: 24px;
+  right: -26px;
+  z-index: 5;
+  width: 90px;
+  padding: 1px 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #e07b00;
+  transform: rotate(40deg);
+  pointer-events: none;
+}
+
+.klm-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px 0;
+  border-bottom: 1px solid var(--klm-border);
+}
+
+.klm-tab {
+  position: relative;
+  padding: 3px 10px;
+  color: var(--klm-ink);
+  border: 1px solid var(--klm-border);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: #dbe8fa;
+  cursor: pointer;
+}
+
+.klm-tab-on {
+  background: #ffffff;
+  font-weight: 600;
+}
+
+.klm-badge {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 10px;
+  color: #ffffff;
+  background: var(--klm-bad);
+}
+
+.klm-self {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: linear-gradient(to bottom, #ffffff, #dbe8fa);
+  border-bottom: 1px solid var(--klm-border);
+}
+
+.klm-self-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.klm-self-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.klm-statusmenu {
+  position: relative;
+}
+
+.klm-status-trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  color: var(--klm-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.klm-menu {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  min-width: 200px;
+  background: #ffffff;
+  border: 1px solid var(--klm-border);
+  border-radius: 4px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+.klm-menu-item {
+  display: block;
+  width: 100%;
+  padding: 4px 10px;
+  color: var(--klm-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.klm-menu-item[aria-checked='true'] {
+  font-weight: 700;
+}
+
+.klm-menu-item:hover {
+  background: #dbe8fa;
+}
+
+.klm-pm {
+  width: 100%;
+  margin-top: 3px;
+  padding: 2px 4px;
+  color: var(--klm-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.klm-pm:hover:not(:disabled),
+.klm-pm:focus {
+  border-color: var(--klm-border);
+  background: #ffffff;
+}
