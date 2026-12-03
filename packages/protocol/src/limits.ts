@@ -1,0 +1,49 @@
+export const PROTOCOL_VERSION = 1;
+export const STREAM_VERSION = 1;
+export const RELAY_URL = 'wss://live.flownie.com/ws';
+export const AUTH_CONTEXT = 'klm-auth-v1';
+export const LOBBY_ROOM_ID = 'waiting-on-kiro';
+export const LOBBY_ROOM_NAME = 'Waiting on Kiro Lounge';
+export const MAX_CHAT_CHARS = 280; // code points, after sanitizing
+export const MAX_CHAT_LINES = 6;
+export const MAX_RAW_TEXT_CHARS = 1120; // guard cap before sanitizing (4 x 280 UTF-16 units)
+export const MAX_PERSONAL_MESSAGE_CHARS = 80;
+export const MAX_STREAM_PROMPT_CHARS = 500;
+export const MAX_FRAME_BYTES = 4096; // client to relay
+export const MAX_SERVER_FRAME_BYTES = 262144; // relay to client
+export const HANDLE_PATTERN = /^[a-z0-9_]{3,20}$/;
+export const RESERVED_HANDLES: readonly string[] = [
+  'admin',
+  'administrator',
+  'kiro',
+  'system',
+  'support',
+  'root',
+  'mod',
+  'moderator',
+  'flownie',
+  'relay',
+  'server',
+  'official',
+  'staff',
+  'null',
+  'undefined',
+];
+export const GUEST_PREFIX = 'guest'; // claimed handles may not start with it; guests are guest_xxxx
+export const CHAT_RATE = { capacity: 5, refillMs: 2000 };
+export const FRAME_RATE = { capacity: 20, refillMs: 500 };
+export const SEARCH_RATE = { capacity: 5, refillMs: 6000 };
+export const CONNECT_RATE = { capacity: 10, refillMs: 6000 }; // new connections per IP
+export const CONTACT_REQUEST_RATE = { capacity: 10, refillMs: 360000 };
+export const NUDGE_COOLDOWN_MS = 30000; // per sender and target
+export const NUDGE_RECEIVE_MIN_GAP_MS = 10000; // client side: max one shake per 10 s
+export const HELLO_TIMEOUT_MS = 10000;
+export const HEARTBEAT_MS = 25000;
+export const IDLE_TIMEOUT_MS = 70000;
+export const MAX_CONNECTIONS_PER_IP = 8;
+export const MAX_CONNECTIONS_PER_IDENTITY = 4;
+export const MAX_CONTACTS = 200;
+export const MAX_LOBBY_MEMBERS = 500;
+export const LOBBY_BACKLOG = 30;
+export const MAX_SEARCH_RESULTS = 20;
+export const MAX_BAD_FRAMES = 3;
