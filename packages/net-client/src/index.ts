@@ -1,1 +1,10 @@
-export {};
+export { RelayClient } from './client';
+export type { ConnectParams, Prefs, RelayClientEvent, RelayClientOptions } from './client';
+export { generateIdentity, isStoredIdentity, signChallenge } from './identity';
+export type { IdentityStore, StoredIdentity } from './identity';
+export { createWsSocket } from './socket';
+export type { SocketLike } from './socket';
+export { backoffDelay } from './backoff';
+export { OutboundGuard } from './outbound';
+export type { Prepared } from './outbound';
+export { validateServerUrl } from './url';

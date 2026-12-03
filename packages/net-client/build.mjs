@@ -1,2 +1,3 @@
-// Placeholder: the owning track replaces this with a real build.
-process.exit(0);
+import { typecheck } from '../../scripts/build/esbuild-common.mjs';
+
+typecheck(import.meta.dirname);
