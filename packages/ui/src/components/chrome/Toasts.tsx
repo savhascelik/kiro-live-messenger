@@ -52,7 +52,10 @@ export function Toasts() {
   const { state, dispatch } = useApp();
   const done = (id: number): void => dispatch({ type: 'dismissToast', id });
   const open = (toast: Toast): void => {
-    if (toast.open) dispatch({ type: 'openContact', handle: toast.open.handle, view: toast.open.view });
+    if (toast.open) {
+      if (toast.open.view === 'crew') dispatch({ type: 'openCrewChat', buddyId: toast.open.buddyId });
+      else dispatch({ type: 'openContact', handle: toast.open.handle, view: toast.open.view });
+    }
     done(toast.id);
   };
   return (

@@ -71,9 +71,17 @@ export function createSoundEngine(deps: { createContext: () => AudioContextLike 
     const g = c.createGain();
     const peak = Math.min(note.gain, MAX_GAIN);
     const attack = note.attack ?? ATTACK;
-    g.gain.setValueAtTime(FLOOR, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + attack);
-    g.gain.exponentialRampToValueAtTime(FLOOR, t + Math.max(note.dur, attack * 2));
+    const hold = note.hold ?? 0;
+    if (typeof g.gain.setValueAtTime === 'function') g.gain.setValueAtTime(FLOOR, t);
+    if (typeof g.gain.exponentialRampToValueAtTime === 'function') {
+      g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    }
+    if (hold > 0 && typeof g.gain.setValueAtTime === 'function') {
+      g.gain.setValueAtTime(peak, t + attack + hold);
+    }
+    if (typeof g.gain.exponentialRampToValueAtTime === 'function') {
+      g.gain.exponentialRampToValueAtTime(FLOOR, t + Math.max(note.dur, attack + hold + 0.005));
+    }
     return g;
   };
 
@@ -90,14 +98,17 @@ export function createSoundEngine(deps: { createContext: () => AudioContextLike 
     } else {
       const osc = c.createOscillator();
       osc.type = note.type;
-      osc.frequency.setValueAtTime(note.freq, t);
+      if (typeof osc.frequency.setValueAtTime === 'function') osc.frequency.setValueAtTime(note.freq, t);
+      if (note.freqEnd !== undefined && typeof osc.frequency.exponentialRampToValueAtTime === 'function') {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(note.freqEnd, 1), t + note.dur);
+      }
       source = osc;
     }
     let tail: NodeLike = source;
     if (note.lowpassHz !== undefined) {
       const filter = c.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(note.lowpassHz, t);
+      if (typeof filter.frequency.setValueAtTime === 'function') filter.frequency.setValueAtTime(note.lowpassHz, t);
       source.connect(filter);
       tail = filter;
     }

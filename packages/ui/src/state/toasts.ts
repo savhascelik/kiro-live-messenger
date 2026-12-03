@@ -51,6 +51,15 @@ export function systemToast(state: UiState, msg: HostToWebview): ToastInput | nu
     case 'net/contactRequest':
       if (state.net.requestsIn.includes(msg.from)) return null;
       return { kind: 'request', name: `@${msg.from}`, text: 'wants to add you as a contact', seed: msg.from, open: { handle: msg.from, view: 'request' } };
+    case 'crew/promptMessage':
+      if (msg.role !== 'user' || msg.from === 'You') return null;
+      return {
+        kind: 'message',
+        name: `Prompt from ${msg.from}`,
+        text: preview(msg.text),
+        seed: msg.buddyId,
+        open: { buddyId: msg.buddyId, view: 'crew' },
+      };
     default:
       return null;
   }

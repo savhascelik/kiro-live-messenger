@@ -14,23 +14,32 @@ import type { SendResult, WebRelayClient } from '../lobby/relayClient';
 import type { WebIdentity } from '../lobby/webIdentity';
 import type { Attention } from './attention';
 
+export const SIMULATE_PROMPT_MS = 20_000;
+
 export interface ShowcaseHostDeps {
   client: WebRelayClient;
   identity: WebIdentity;
   attention?: Pick<Attention, 'onFrame' | 'requestPermission'>;
   openUrl(target: 'homepage' | 'repository'): void;
+  now?: () => number;
+  setTimeout?: (fn: () => void, ms: number) => unknown;
+  clearTimeout?: (handle: unknown) => void;
 }
 
 /**
- * Plays the extension host for the web showcase. Demo and Live are exclusive: Demo shows the
- * simulated Kiro Crew with the network off; Live (or opting in) ends the demo and signs the
- * visitor in with their own browser key, so they can add contacts, chat 1:1 and nudge.
+ * Plays the extension host for the web showcase, including `Auto: Open While Kiro Works` mode and
+ * the 20-second "Run Prompt in Kiro (20s)" simulator so visitors can test Focus Shield live.
  */
 export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
   const { client, identity } = deps;
+  const now = deps.now ?? Date.now;
+  const schedule = deps.setTimeout ?? ((fn, ms) => setTimeout(fn, ms));
+  const cancel = deps.clearTimeout ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
   const listeners = new Set<(msg: HostToWebview) => void>();
   const searches = new Map<string, string>();
   let mode: StatusMode = 'online';
+  let simRunning = false;
+  let simTimer: unknown = null;
   let settings: UiSettings = { sound: true, notifyKiroFinished: false, demoMode: 'on' };
   let pending: string | null = null;
   let network: NetworkState = {
@@ -38,10 +47,23 @@ export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
   };
   const emit = (msg: HostToWebview): void => listeners.forEach((l) => l(msg));
   const demoActive = (): boolean => settings.demoMode !== 'off';
-  const effective = (): EffectiveStatus => (mode === 'offline' ? 'offline' : mode === 'busy' ? 'busy' : 'online');
-  const state = (): StatusState => ({ mode, effective: effective(), anyRunning: false, network });
+  const effective = (): EffectiveStatus =>
+    mode === 'offline' ? 'offline' : mode === 'busy' ? 'busy' : mode === 'auto' ? (simRunning ? 'online' : 'busy') : 'online';
+  const state = (): StatusState => ({ mode, effective: effective(), anyRunning: simRunning, windowRunning: simRunning, network });
   const emitStatus = (): void => emit({ type: 'status', status: state() });
   const emitSettings = (): void => emit({ type: 'settings', settings, demoActive: demoActive() });
+  const emitCrew = (): void =>
+    emit({
+      type: 'crew/snapshot',
+      buddies: [
+        {
+          id: 'window:my-app', kind: 'window', displayName: 'Kiro @ my-app', status: 'online',
+          personalMessage: simRunning ? '✍️ Writing code · routes.ts' : 'Waiting for your next prompt',
+          typing: simRunning, running: simRunning, isSelf: true, workflowId: null, avatarSeed: 'window:my-app', lastEventAt: now(),
+        },
+      ],
+      activity: { anyRunning: simRunning, windowRunning: simRunning, runningCount: simRunning ? 1 : 0 },
+    });
   const notice = (code: NoticeCode, level: 'info' | 'error' = 'error', retryAfterMs: number | null = null): void =>
     emit({ type: 'net/notice', level, code, retryAfterMs });
   const report = (r: SendResult, delivered = false): void => {
@@ -52,17 +74,38 @@ export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
     status: effective() === 'busy' ? ('busy' as const) : ('online' as const), pm: network.personalMessage,
     searchable: network.searchable, allowNudges: network.allowNudges,
   });
-  /** Connects when live, enabled, not offline and a handle is known; otherwise closes. */
   const sync = (): void => {
     const handle = pending ?? network.handle;
-    if (network.enabled && !demoActive() && effective() !== 'offline' && handle) client.connect(handle, presence());
-    else client.close();
+    if (network.enabled && !demoActive() && effective() !== 'offline' && handle) {
+      client.connect(handle, presence());
+      client.setPresence(presence());
+    } else {
+      client.close();
+    }
     emitStatus();
+  };
+  const stopSim = (finished: boolean): void => {
+    if (simTimer !== null) cancel(simTimer);
+    simTimer = null;
+    if (!simRunning) return;
+    simRunning = false;
+    if (finished) emit({ type: 'crew/event', event: { kind: 'allFinished', at: now() } });
+    emitCrew();
+    sync();
+  };
+  const toggleSim = (forceStart = false): void => {
+    if (simRunning && !forceStart) return stopSim(false);
+    if (simTimer !== null) cancel(simTimer);
+    simRunning = true;
+    emitCrew();
+    sync();
+    simTimer = schedule(() => stopSim(true), SIMULATE_PROMPT_MS);
   };
   const setDemo = (on: boolean): void => {
     settings = { ...settings, demoMode: on ? 'on' : 'off' };
     network = { ...network, enabled: !on };
     emitSettings();
+    if (!on) emitCrew();
     sync();
   };
 
@@ -91,7 +134,21 @@ export function createShowcaseHost(deps: ShowcaseHostDeps): HostPort {
     switch (msg.type) {
       case 'ready':
         emit({ type: 'init', version: '1.0.0', selfName: 'my-app', settings, demoActive: demoActive() });
+        emitCrew();
         return emitStatus();
+      case 'crew/simulatePrompt':
+        return toggleSim();
+      case 'crew/sendPrompt':
+        emit({ type: 'crew/promptMessage', buddyId: msg.targetBuddyId, from: 'You', text: msg.text, role: 'user', at: now() });
+        toggleSim(true);
+        return emit({
+          type: 'crew/promptMessage',
+          buddyId: msg.targetBuddyId,
+          from: 'Kiro @ my-app',
+          text: 'Running your prompt in simulated Kiro workspace (20s)...',
+          role: 'assistant',
+          at: now(),
+        });
       case 'settings/setDemo':
         return setDemo(msg.value !== 'off');
       case 'net/optIn':

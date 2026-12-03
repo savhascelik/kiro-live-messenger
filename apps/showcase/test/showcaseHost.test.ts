@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ConnectionState, HostToWebview, ServerFrame } from '@kiro-live-messenger/protocol';
-import { createShowcaseHost } from '../src/host/showcaseHost';
+import { SIMULATE_PROMPT_MS, createShowcaseHost } from '../src/host/showcaseHost';
 import type { WebRelayClient } from '../src/lobby/relayClient';
 import type { WebIdentity } from '../src/lobby/webIdentity';
 
@@ -95,5 +95,25 @@ describe('showcase host', () => {
     c.host.post({ type: 'net/optIn' });
     c.frame({ t: 'hello_error', code: 'handle_taken' });
     expect(c.last('status')?.status.network).toMatchObject({ handle: null, lastError: 'handle_taken' });
+  });
+
+  it('supports Auto mode and toggles windowRunning & anyRunning for 20s on crew/simulatePrompt', () => {
+    vi.useFakeTimers();
+    try {
+      const c = setup('webby');
+      c.host.post({ type: 'settings/setDemo', value: 'off' });
+      c.host.post({ type: 'status/setMode', mode: 'auto' });
+      expect(c.last('status')?.status).toMatchObject({ mode: 'auto', effective: 'busy', anyRunning: false, windowRunning: false });
+
+      c.host.post({ type: 'crew/simulatePrompt' });
+      expect(c.last('status')?.status).toMatchObject({ mode: 'auto', effective: 'online', anyRunning: true, windowRunning: true });
+      expect(c.last('crew/snapshot')?.activity).toEqual({ anyRunning: true, windowRunning: true, runningCount: 1 });
+
+      vi.advanceTimersByTime(SIMULATE_PROMPT_MS);
+      expect(c.last('status')?.status).toMatchObject({ mode: 'auto', effective: 'busy', anyRunning: false, windowRunning: false });
+      expect(c.last('crew/snapshot')?.activity).toEqual({ anyRunning: false, windowRunning: false, runningCount: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

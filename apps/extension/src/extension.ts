@@ -137,21 +137,26 @@ export function activate(context: vscode.ExtensionContext): void {
     },
   });
   setupSvc = setup;
-  const handlers = createHandlers({
-    setup, status, net: netService, write,
-    openSettings: () => void vscode.commands.executeCommand('workbench.action.openSettings', SECTION),
-    openExternal: (target) => open(target === 'homepage' ? HOMEPAGE : REPOSITORY),
-  });
   const crewService = new CrewService({
     homeDir, now: Date.now, selfCwd: folder?.uri.fsPath ?? null, selfName: workspaceName,
-    post, status, log,
-    watchFolder: (dir, onChange) => {
-      const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dir), '*.jsonl'));
-      const subs = [w.onDidCreate(onChange), w.onDidChange(onChange), w];
+    isTrusted: () => vscode.workspace.isTrusted,
+    post, notice, status, log,
+    openChatInput: (text) =>
+      vscode.commands.executeCommand('workbench.action.chat.open', { query: text, isPartialQuery: true }),
+    copyClipboard: (text) => vscode.env.clipboard.writeText(text),
+    showInfo: (message) => vscode.window.showInformationMessage(message),
+    watchFolder: (dir, onChange, pattern = '*.jsonl') => {
+      const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dir), pattern));
+      const subs = [w.onDidCreate(onChange), w.onDidChange(onChange), w.onDidDelete(onChange), w];
       return { dispose: () => subs.forEach((s) => s.dispose()) };
     },
   });
   crew = crewService;
+  const handlers = createHandlers({
+    setup, status, crew: crewService, net: netService, write,
+    openSettings: () => void vscode.commands.executeCommand('workbench.action.openSettings', SECTION),
+    openExternal: (target) => open(target === 'homepage' ? HOMEPAGE : REPOSITORY),
+  });
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(VIEW_ID, provider, { webviewOptions: { retainContextWhenHidden: true } }),

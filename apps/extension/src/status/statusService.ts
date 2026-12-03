@@ -42,6 +42,7 @@ export class StatusService {
   private mode: StatusMode;
   private effective: EffectiveStatus;
   private anyRunning = false;
+  private windowRunning = false;
   private unread = 0;
   private selfRan = false;
 
@@ -76,8 +77,10 @@ export class StatusService {
   }
 
   update(activity: CrewActivity): void {
+    const windowChanged = activity.windowRunning !== this.windowRunning;
     this.anyRunning = activity.anyRunning;
-    this.handle(this.machine.update(activity));
+    this.windowRunning = activity.windowRunning;
+    this.handle(this.machine.update(activity), windowChanged);
   }
 
   tick(): void {
@@ -90,7 +93,13 @@ export class StatusService {
   }
 
   state(): StatusState {
-    return { mode: this.mode, effective: this.effective, anyRunning: this.anyRunning, network: this.deps.network() };
+    return {
+      mode: this.mode,
+      effective: this.effective,
+      anyRunning: this.anyRunning,
+      windowRunning: this.windowRunning,
+      network: this.deps.network(),
+    };
   }
 
   publish(): void {
@@ -98,11 +107,11 @@ export class StatusService {
     this.render();
   }
 
-  private handle(result: StatusResult): void {
+  private handle(result: StatusResult, forcePublish = false): void {
     const changed = result.changed || result.effective !== this.effective;
     this.effective = result.effective;
     if (changed) this.deps.onEffective(result.effective);
-    if (changed || result.allFinished) this.publish();
+    if (changed || result.allFinished || forcePublish) this.publish();
     if (result.allFinished) this.finished();
   }
 

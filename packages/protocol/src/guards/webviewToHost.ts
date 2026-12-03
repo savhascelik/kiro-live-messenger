@@ -7,6 +7,7 @@ const DEMO = ['auto', 'on', 'off'] as const;
 const SIMPLE = new Set([
   'ready',
   'net/optIn',
+  'crew/simulatePrompt',
   'setup/install',
   'setup/remove',
   'setup/update',
@@ -29,6 +30,8 @@ export function isWebviewToHost(value: unknown): value is WebviewToHost {
         return isStr(v['handle'], 1, 32);
       case 'net/signIn':
         return isStr(v['handle'], 1, 32) && isBool(v['searchable']) && isBool(v['allowNudges']);
+      case 'crew/sendPrompt':
+        return isStr(v['targetBuddyId'], 1, 300) && isStr(v['text'], 1, 1000) && isOneOf(v['mode'], ['chat', 'cli'] as const);
       case 'net/setPrefs':
         return isBool(v['searchable']) && isBool(v['allowNudges']);
       case 'net/setPersonalMessage':

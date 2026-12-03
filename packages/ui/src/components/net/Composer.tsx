@@ -7,14 +7,15 @@ interface Props {
   onSend(text: string): void;
   onNudge?: () => void;
   placeholder?: string;
+  disabled?: boolean;
 }
 
-export function Composer({ onSend, onNudge, placeholder = 'Type a message' }: Props) {
+export function Composer({ onSend, onNudge, placeholder = 'Type a message', disabled = false }: Props) {
   const [text, setText] = useState('');
   const check = sanitizeChatText(text);
   const reason = text.trim() !== '' && !check.ok ? noticeText(check.reason, null) : null;
   const send = (): void => {
-    if (!check.ok) return;
+    if (disabled || !check.ok) return;
     onSend(check.text);
     setText('');
   };
@@ -38,11 +39,11 @@ export function Composer({ onSend, onNudge, placeholder = 'Type a message' }: Pr
           {codePointLength(text)}/{MAX_CHAT_CHARS}
         </span>
         {onNudge ? (
-          <button type="button" className="klm-btn" onClick={onNudge}>
+          <button type="button" className="klm-btn" disabled={disabled} onClick={onNudge}>
             <NudgeIcon /> Nudge
           </button>
         ) : null}
-        <button type="button" className="klm-btn klm-btn-primary" disabled={!check.ok} onClick={send}>
+        <button type="button" className="klm-btn klm-btn-primary" disabled={disabled || !check.ok} onClick={send}>
           <SendIcon /> Send
         </button>
       </div>

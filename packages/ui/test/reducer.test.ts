@@ -24,7 +24,7 @@ describe('reduceHost', () => {
   it('handles init, setup, settings, snapshot and status', () => {
     let s = host(fresh(), { type: 'init', version: '1.0.0', selfName: 'app', settings: { sound: false, notifyKiroFinished: true, demoMode: 'on' }, demoActive: true });
     expect(s).toMatchObject({ ready: true, selfName: 'app', demoActive: true });
-    s = host(s, { type: 'crew/snapshot', buddies: [buddy()], activity: { anyRunning: true, runningCount: 1 } });
+    s = host(s, { type: 'crew/snapshot', buddies: [buddy()], activity: { anyRunning: true, windowRunning: true, runningCount: 1 } });
     expect(s.crew.buddies).toHaveLength(1);
     s = host(s, { type: 'status', status: status() });
     expect(s.status?.network.handle).toBe('me');

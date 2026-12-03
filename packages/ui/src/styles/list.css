@@ -25,6 +25,18 @@
   background: #dbe8fa;
 }
 
+.klm-buddy.is-clickable {
+  cursor: pointer;
+}
+
+.klm-prompt-pill {
+  opacity: 0.72;
+}
+
+.klm-buddy.is-clickable:hover .klm-prompt-pill {
+  opacity: 1;
+}
+
 .klm-buddy-text,
 .klm-contact-main {
   flex: 1;

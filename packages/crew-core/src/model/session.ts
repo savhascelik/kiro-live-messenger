@@ -40,8 +40,16 @@ export interface SessionEffect {
 
 export function cwdKeyOf(cwd: string | null): string {
   if (cwd === null || cwd.trim() === '') return 'unknown';
-  const key = cwd.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  const key = cwd.trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
   return key === '' ? '/' : key.slice(0, 280);
+}
+
+/** True when `sessionKey` is inside `selfKey` (including `.worktrees/...` and subdirectories). */
+export function matchesWorkspace(sessionKey: string, selfKey: string): boolean {
+  if (selfKey === '' || selfKey === 'unknown' || sessionKey === '' || sessionKey === 'unknown') return false;
+  if (sessionKey === selfKey) return true;
+  const prefix = selfKey === '/' ? '/' : `${selfKey}/`;
+  return sessionKey.startsWith(prefix);
 }
 
 export function newSession(id: string, at: number): SessionState {

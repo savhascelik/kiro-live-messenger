@@ -1,16 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSoundEngine } from '../src/audio/engine';
 import type { AudioContextLike, ParamLike } from '../src/audio/engine';
-import { MAX_GAIN, RECIPES } from '../src/audio/recipes';
+import { MAX_GAIN, NUDGE_HITS, RECIPES } from '../src/audio/recipes';
 
-function param(): ParamLike & { ramps: number[] } {
-  const ramps: number[] = [];
-  return { value: 0, ramps, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: (v: number) => void ramps.push(v) };
+function param(): ParamLike & { sets: [number, number][]; ramps: [number, number][] } {
+  const sets: [number, number][] = [];
+  const ramps: [number, number][] = [];
+  return {
+    value: 0,
+    sets,
+    ramps,
+    setValueAtTime: (v: number, t: number) => void sets.push([v, t]),
+    exponentialRampToValueAtTime: (v: number, t: number) => void ramps.push([v, t]),
+  };
 }
 
 function fakeContext(state = 'running') {
   const counts = { osc: 0, gain: 0, filter: 0, source: 0, buffer: 0 };
   const peaks: number[] = [];
+  const oscFreqs: ReturnType<typeof param>[] = [];
+  const gainParams: ReturnType<typeof param>[] = [];
   const node = () => ({ connect: vi.fn() });
   const ctx: AudioContextLike = {
     state,
@@ -18,10 +27,16 @@ function fakeContext(state = 'running') {
     sampleRate: 8000,
     destination: {},
     resume: vi.fn(() => Promise.resolve()),
-    createOscillator: () => (counts.osc++, { ...node(), type: 'sine' as const, frequency: param(), start: vi.fn(), stop: vi.fn() }),
+    createOscillator: () => {
+      counts.osc++;
+      const frequency = param();
+      oscFreqs.push(frequency);
+      return { ...node(), type: 'sine' as const, frequency, start: vi.fn(), stop: vi.fn() };
+    },
     createGain: () => {
       counts.gain++;
       const gain = param();
+      gainParams.push(gain);
       peaks.push(0);
       const idx = peaks.length - 1;
       const ramp = gain.exponentialRampToValueAtTime.bind(gain);
@@ -32,45 +47,46 @@ function fakeContext(state = 'running') {
     createBuffer: () => (counts.buffer++, { getChannelData: () => new Float32Array(4000) }),
     createBufferSource: () => (counts.source++, { ...node(), buffer: null, loop: false, start: vi.fn(), stop: vi.fn() }),
   };
-  return { ctx, counts, peaks };
+  return { ctx, counts, peaks, oscFreqs, gainParams };
 }
 
 describe('recipes', () => {
   it('keeps every note at or below the peak gain', () => {
     for (const notes of Object.values(RECIPES)) for (const n of notes) expect(n.gain).toBeLessThanOrEqual(MAX_GAIN);
   });
-  it('uses the early-2000s messenger chordal, marimba, double-buzz and arpeggio pitches', () => {
-    expect(RECIPES.signIn.filter((n) => n.type === 'triangle').map((n) => n.freq)).toEqual([587.33, 739.99, 880]);
-    expect(RECIPES.signIn.some((n) => n.freq === 1174.66 && n.start === 0.17)).toBe(true);
-    expect(RECIPES.message.filter((n) => n.type === 'triangle').map((n) => n.freq)).toEqual([987.77, 739.99, 987.77]);
-    expect(RECIPES.nudge.filter((n) => n.type === 'noise').map((n) => n.start)).toEqual([0, 0.26]);
-    expect(RECIPES.nudge[0]).toMatchObject({ type: 'sawtooth', freq: 68, tremoloHz: 22, lowpassHz: 650 });
+
+  it('uses warm held chimes and an 11-hit percussive spring/frame rattle for nudge', () => {
+    expect(RECIPES.signIn.every((n) => n.hold === 0.05)).toBe(true);
+    expect(RECIPES.message.every((n) => n.hold === 0.035)).toBe(true);
+    expect(RECIPES.nudge).toHaveLength(NUDGE_HITS * 2);
+    const bodies = RECIPES.nudge.filter((n) => n.type !== 'noise');
+    const transients = RECIPES.nudge.filter((n) => n.type === 'noise');
+    expect(bodies).toHaveLength(11);
+    expect(transients).toHaveLength(11);
+    expect(bodies[0]).toMatchObject({ type: 'triangle', freq: 365, freqEnd: 175, start: 0, dur: 0.034, hold: 0.018, gain: 0.23 });
+    expect(bodies[1]).toMatchObject({ type: 'sawtooth', freq: 320, freqEnd: 155, start: 0.038, dur: 0.034, hold: 0.018, gain: 0.23 });
+    expect(transients[0]).toMatchObject({ type: 'noise', dur: 0.022, hold: 0.01, lowpassHz: 2800, gain: 0.14 });
     expect(RECIPES.finished.map((n) => n.freq)).toEqual([523.25, 659.25, 783.99, 1046.5]);
   });
 });
 
 describe('createSoundEngine', () => {
-  it('builds layered oscillators and low-pass filters for each sound', () => {
-    const { ctx, counts, peaks } = fakeContext();
-    const engine = createSoundEngine({ createContext: () => ctx });
-    engine.play('signIn');
-    expect(counts.osc).toBe(RECIPES.signIn.length);
-    engine.play('message');
-    expect(counts.osc).toBe(RECIPES.signIn.length + RECIPES.message.length);
-    engine.play('finished');
-    expect(counts.osc).toBe(RECIPES.signIn.length + RECIPES.message.length + RECIPES.finished.length);
-    expect(Math.max(...peaks)).toBeLessThanOrEqual(MAX_GAIN);
-  });
-
-  it('builds the double-burst rattle from buzz oscillators, tremolo LFOs and a single cached noise buffer', () => {
-    const { ctx, counts } = fakeContext();
+  it('holds peak amplitude across note.hold and sweeps frequency to note.freqEnd', () => {
+    const { ctx, counts, peaks, oscFreqs, gainParams } = fakeContext();
     const engine = createSoundEngine({ createContext: () => ctx });
     engine.play('nudge');
-    engine.play('nudge');
-    expect(counts.source).toBe(4);
-    expect(counts.filter).toBe(12);
+    expect(counts.osc).toBe(11);
+    expect(counts.source).toBe(11);
     expect(counts.buffer).toBe(1);
-    expect(counts.osc).toBe(20);
+    expect(Math.max(...peaks)).toBeLessThanOrEqual(MAX_GAIN);
+    // First hit oscillator sweeps 365 -> 175 Hz, and envelope holds peak before decaying to FLOOR.
+    expect(oscFreqs[0]?.sets[0]).toEqual([365, 0]);
+    expect(oscFreqs[0]?.ramps[0]).toEqual([175, 0.034]);
+    expect(gainParams[0]?.sets).toHaveLength(2);
+    expect(gainParams[0]?.sets[1]?.[0]).toBeCloseTo(0.23);
+
+    engine.play('nudge');
+    expect(counts.buffer).toBe(1);
   });
 
   it('plays nothing when disabled, suspended or unavailable', () => {

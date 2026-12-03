@@ -78,9 +78,15 @@ describe('system alerts', () => {
     expect(s).toMatchObject({ demoActive: false, toasts: [], summaries: [], finishedAt: null, crew: { buddies: [] } });
   });
 
-  it('adds a finished card when every Kiro session is done', () => {
-    const s = host(initialState('webview'), { type: 'crew/event', event: { kind: 'allFinished', at: 5 } });
+  it('adds a finished card when every Kiro session is done and alerts on incoming crew prompts', () => {
+    let s = host(initialState('webview'), { type: 'crew/event', event: { kind: 'allFinished', at: 5 } });
     expect(s.toasts[0]).toMatchObject({ kind: 'finished', text: 'has finished its work' });
+    const incoming: HostToWebview = {
+      type: 'crew/promptMessage', buddyId: 'window:e:/beta', from: 'Kiro @ beta', text: 'check types', role: 'user', at: 9,
+    };
+    expect(effectsFor(incoming, s, -Infinity, 0)).toEqual([{ sound: 'message' }]);
+    s = host(s, incoming);
+    expect(s.toasts.at(-1)).toMatchObject({ kind: 'message', name: 'Prompt from Kiro @ beta', open: { buddyId: 'window:e:/beta', view: 'crew' } });
   });
 
 });

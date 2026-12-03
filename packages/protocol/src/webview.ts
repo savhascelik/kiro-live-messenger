@@ -40,6 +40,7 @@ export type HostToWebview =
   | { type: 'settings'; settings: UiSettings; demoActive: boolean }
   | { type: 'crew/snapshot'; buddies: CrewBuddyView[]; activity: CrewActivity } // buddies <= 50
   | { type: 'crew/event'; event: CrewUiEvent }
+  | { type: 'crew/promptMessage'; buddyId: string; from: string; text: string; role: 'user' | 'assistant' | 'system'; at: number }
   | { type: 'status'; status: StatusState }
   | { type: 'net/contacts'; contacts: UserPresence[]; requestsIn: string[]; blocked: string[] }
   | { type: 'net/directory'; users: UserPresence[] }
@@ -58,6 +59,8 @@ export type WebviewToHost =
   | { type: 'ready' }
   | { type: 'net/optIn' }
   | { type: 'net/signIn'; handle: string; searchable: boolean; allowNudges: boolean }
+  | { type: 'crew/sendPrompt'; targetBuddyId: string; text: string; mode: 'chat' | 'cli' }
+  | { type: 'crew/simulatePrompt' }
   | { type: 'setup/install' }
   | { type: 'setup/remove' }
   | { type: 'setup/update' }

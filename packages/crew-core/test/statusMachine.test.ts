@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { StatusMachine } from '../src/status/statusMachine';
 
-const running = (n: number) => ({ anyRunning: n > 0, runningCount: n });
+const running = (n: number) => ({ anyRunning: n > 0, windowRunning: n > 0, runningCount: n });
 
 function make(mode: 'auto' | 'online' | 'busy' | 'offline' = 'auto') {
   let t = 1000;

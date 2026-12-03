@@ -47,7 +47,8 @@ export function buildCrewScript(t0: number): DemoStep[] {
   const snapshot = (at: number): void => {
     const buddies = [...roster.values()].map((b) => ({ ...b, lastEventAt: t0 + at * 1000 }));
     const runningCount = buddies.filter((b) => b.running).length;
-    steps.push({ at, msg: { type: 'crew/snapshot', buddies, activity: { anyRunning: runningCount > 0, runningCount } } });
+    const windowRunning = Boolean(roster.get(APP)?.running || roster.get(SUB_A)?.running || roster.get(SUB_B)?.running);
+    steps.push({ at, msg: { type: 'crew/snapshot', buddies, activity: { anyRunning: runningCount > 0, windowRunning, runningCount } } });
   };
   const add = (at: number, b: CrewBuddyView, signIn = true): void => {
     roster.set(b.id, b);

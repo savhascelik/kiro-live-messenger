@@ -107,6 +107,7 @@ export function isStatusState(v: unknown): v is StatusState {
     isOneOf(v['mode'], ['auto', 'online', 'busy', 'offline'] as const) &&
     isOneOf(v['effective'], ['online', 'busy', 'offline'] as const) &&
     isBool(v['anyRunning']) &&
+    isBool(v['windowRunning']) &&
     isNetworkState(v['network'])
   );
 }

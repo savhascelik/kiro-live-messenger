@@ -19,5 +19,6 @@ export interface StatusState {
   mode: StatusMode;
   effective: EffectiveStatus;
   anyRunning: boolean;
+  windowRunning: boolean;
   network: NetworkState;
 }

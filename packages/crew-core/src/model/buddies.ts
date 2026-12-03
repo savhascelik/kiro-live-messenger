@@ -1,5 +1,6 @@
 import type { BuddyStatus, CrewBuddyView } from '@kiro-live-messenger/protocol';
 import { personalMessageFor } from '../tools';
+import type { OpenWindowEntry } from '../windows/registry';
 import { cwdKeyOf } from './session';
 import type { SessionState } from './session';
 
@@ -47,25 +48,26 @@ function messageFor(s: SessionState): string {
   return personalMessageFor({ category: s.lastCategory, toolName: s.lastTool, test: s.lastTest, lastFile: s.lastFile });
 }
 
-function windowStatus(running: boolean, idleMs: number, isSelf: boolean): BuddyStatus {
-  if (running || idleMs < 5 * MIN) return 'online';
+function windowStatus(running: boolean, idleMs: number, isSelf: boolean, isOpen: boolean): BuddyStatus {
+  if (running || isOpen || idleMs < 5 * MIN) return 'online';
   if (idleMs < 30 * MIN || isSelf) return 'away';
   return 'offline';
 }
 
-function build(group: SessionState[], now: number, self: SelfInfo): CrewBuddyView {
+function build(group: SessionState[], now: number, self: SelfInfo, openKeys: ReadonlySet<string>): CrewBuddyView {
   const sorted = [...group].sort((a, b) => b.lastEventAt - a.lastEventAt);
   const lead = sorted.find((s) => s.running) ?? sorted[0]!;
   const running = group.some((s) => s.running);
   const lastEventAt = sorted[0]!.lastEventAt;
   const id = buddyIdFor(lead);
   const isSelf = lead.kind !== 'subagent' && lead.cwdKey === self.cwdKey;
+  const isOpen = lead.kind !== 'subagent' && openKeys.has(lead.cwdKey);
   const typing = group.some(
-    (s) => s.running && (now - s.lastToolAt < TYPING_TOOL_MS && s.lastToolAt > 0 || now - s.lastPromptAt < TYPING_PROMPT_MS),
+    (s) => s.running && ((now - s.lastToolAt < TYPING_TOOL_MS && s.lastToolAt > 0) || now - s.lastPromptAt < TYPING_PROMPT_MS),
   );
   const idle = now - lastEventAt;
   const status: BuddyStatus =
-    lead.kind === 'subagent' ? (running ? 'online' : idle < 2 * MIN ? 'away' : 'offline') : windowStatus(running, idle, isSelf);
+    lead.kind === 'subagent' ? (running ? 'online' : idle < 2 * MIN ? 'away' : 'offline') : windowStatus(running, idle, isSelf, isOpen);
   return {
     id,
     kind: lead.kind === 'subagent' ? 'subagent' : 'window',
@@ -102,18 +104,44 @@ export function groupSessions(sessions: Iterable<SessionState>): Map<string, Ses
   return groups;
 }
 
-export function buildSnapshot(sessions: Iterable<SessionState>, now: number, self: SelfInfo): CrewBuddyView[] {
+export function buildSnapshot(
+  sessions: Iterable<SessionState>,
+  now: number,
+  self: SelfInfo,
+  openWindows: ReadonlyMap<string, OpenWindowEntry> = new Map(),
+): CrewBuddyView[] {
   const views: CrewBuddyView[] = [];
+  const openKeys = new Set(openWindows.keys());
   const selfId = `window:${self.cwdKey}`;
   for (const [id, group] of groupSessions(sessions)) {
-    if (!isExpired(group, now, self) || id === selfId) views.push(build(group, now, self));
+    if (!isExpired(group, now, self) || id === selfId || openKeys.has(group[0]!.cwdKey)) {
+      views.push(build(group, now, self, openKeys));
+    }
+  }
+  for (const [key, w] of openWindows) {
+    const id = `window:${key}`;
+    if (views.some((v) => v.id === id)) continue;
+    const isSelf = key === self.cwdKey;
+    views.push({
+      id,
+      kind: 'window',
+      displayName: isSelf ? `Kiro @ ${self.name}` : `Kiro @ ${w.name}`.slice(0, 80),
+      status: 'online',
+      personalMessage: 'Waiting for your next prompt',
+      typing: false,
+      running: false,
+      isSelf,
+      workflowId: null,
+      avatarSeed: id,
+      lastEventAt: w.updatedAt,
+    });
   }
   if (!views.some((v) => v.isSelf)) {
     views.push({
       id: selfId,
       kind: 'window',
       displayName: `Kiro @ ${self.name}`,
-      status: 'away',
+      status: openKeys.has(self.cwdKey) ? 'online' : 'away',
       personalMessage: 'Waiting for your next prompt',
       typing: false,
       running: false,

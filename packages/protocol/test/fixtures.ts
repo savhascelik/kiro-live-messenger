@@ -16,7 +16,7 @@ export const network = {
   enabled: false, connection: 'disabled', handle: null, searchable: false,
   allowNudges: false, personalMessage: '', lastError: null,
 } as const;
-export const status = { mode: 'auto', effective: 'busy', anyRunning: false, network } as const;
+export const status = { mode: 'auto', effective: 'busy', anyRunning: false, windowRunning: false, network } as const;
 export const setup = {
   trusted: true, nodeVersion: 'v24.0.0', nodeOk: true, install: 'missing', working: false,
   paths: { hookFile: 'h', recorder: 'r', streamDir: 's' },

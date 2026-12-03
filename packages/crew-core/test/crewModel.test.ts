@@ -79,8 +79,19 @@ describe('CrewModel scenario', () => {
     const { model } = make();
     const ev = model.apply([rec.prompt(999_000, 's1', 'user', OTHER), rec.tool(999_100, 's1', 'x', 'fail', OTHER)], true);
     expect(ev).toEqual([]);
-    expect(model.activity()).toEqual({ anyRunning: true, runningCount: 1 });
+    expect(model.activity()).toEqual({ anyRunning: true, windowRunning: false, runningCount: 1 });
     expect(model.apply([rec.stop(999_200, 's1', OTHER)], false).map((e) => e.kind)).toEqual(['summary']);
+  });
+
+  it('tracks windowRunning per workspace including .worktrees and subagents while excluding other windows', () => {
+    const { model } = make();
+    expect(model.activity()).toEqual({ anyRunning: false, windowRunning: false, runningCount: 0 });
+    model.apply([rec.prompt(1_000_000, 's_other', 'user', OTHER)], false);
+    expect(model.activity()).toEqual({ anyRunning: true, windowRunning: false, runningCount: 1 });
+    model.apply([rec.prompt(1_000_100, 's_wt', 'workflow', 'E:\\Repo\\Alpha\\.worktrees\\worker-1', 'wf_1')], false);
+    expect(model.activity()).toEqual({ anyRunning: true, windowRunning: true, runningCount: 2 });
+    model.apply([rec.stop(1_000_200, 's_wt', 'E:\\Repo\\Alpha\\.worktrees\\worker-1')], false);
+    expect(model.activity()).toEqual({ anyRunning: true, windowRunning: false, runningCount: 1 });
   });
 
   it('keeps the self buddy and never announces it', () => {

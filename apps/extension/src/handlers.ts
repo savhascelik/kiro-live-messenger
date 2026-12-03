@@ -1,6 +1,7 @@
 import type { Handlers } from './panel/router';
 import { SETTING } from './config';
 import type { SettingWriter } from './config';
+import type { CrewService } from './crew/crewService';
 import type { NetService } from './net/netService';
 import type { SetupService } from './setup/setupService';
 import type { StatusService } from './status/statusService';
@@ -8,6 +9,7 @@ import type { StatusService } from './status/statusService';
 export interface HandlerDeps {
   setup: Pick<SetupService, 'install' | 'update' | 'remove'>;
   status: Pick<StatusService, 'setMode'>;
+  crew: Pick<CrewService, 'sendPrompt'>;
   net: NetService;
   write: SettingWriter;
   openSettings(): void;
@@ -25,6 +27,7 @@ export function createHandlers(d: HandlerDeps): Handlers {
       remove: () => run(d.setup.remove()),
     },
     status: { setMode: (mode) => run(d.status.setMode(mode)) },
+    crew: { sendPrompt: (targetBuddyId, text, mode) => run(d.crew.sendPrompt(targetBuddyId, text, mode)) },
     net: {
       optIn: () => run(n.optIn()),
       signIn: (handle, searchable, allowNudges) => run(n.signIn(handle, searchable, allowNudges)),

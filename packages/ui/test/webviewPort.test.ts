@@ -41,7 +41,7 @@ function setup() {
 const init = (demoActive: boolean): HostToWebview => ({
   type: 'init', version: '1.0.0', selfName: 'app', settings: { sound: true, notifyKiroFinished: true, demoMode: 'auto' }, demoActive,
 });
-const hostSnapshot: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'host-real' })], activity: { anyRunning: false, runningCount: 0 } };
+const hostSnapshot: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'host-real' })], activity: { anyRunning: false, windowRunning: false, runningCount: 0 } };
 const crewIds = (got: HostToWebview[]): string[] => got.flatMap((m) => (m.type === 'crew/snapshot' ? m.buddies.map((b) => b.id) : []));
 
 describe('createWebviewPort', () => {

@@ -6,7 +6,7 @@ import type { Handlers } from '../src/panel/router';
 
 function spies() {
   const fns = () => ({
-    install: vi.fn(), update: vi.fn(), remove: vi.fn(), setMode: vi.fn(), optIn: vi.fn(), signIn: vi.fn(),
+    install: vi.fn(), update: vi.fn(), remove: vi.fn(), setMode: vi.fn(), sendPrompt: vi.fn(), optIn: vi.fn(), signIn: vi.fn(),
     claimHandle: vi.fn(), setPrefs: vi.fn(), setPersonalMessage: vi.fn(),
     sendDm: vi.fn(), nudge: vi.fn(), search: vi.fn(), contactAdd: vi.fn(), contactRespond: vi.fn(),
     contactRemove: vi.fn(), block: vi.fn(), unblock: vi.fn(), set: vi.fn(), setDemo: vi.fn(),
@@ -16,6 +16,7 @@ function spies() {
   const handlers: Handlers = {
     setup: { install: f.install, update: f.update, remove: f.remove },
     status: { setMode: f.setMode },
+    crew: { sendPrompt: f.sendPrompt },
     net: {
       optIn: f.optIn, signIn: f.signIn, claimHandle: f.claimHandle,
       setPrefs: f.setPrefs, setPersonalMessage: f.setPersonalMessage, sendDm: f.sendDm,
@@ -34,6 +35,7 @@ const cases: [WebviewToHost, string, unknown[]][] = [
   [{ type: 'setup/update' }, 'update', []],
   [{ type: 'setup/remove' }, 'remove', []],
   [{ type: 'status/setMode', mode: 'busy' }, 'setMode', ['busy']],
+  [{ type: 'crew/sendPrompt', targetBuddyId: 'window:e:/repo', text: 'run test', mode: 'chat' }, 'sendPrompt', ['window:e:/repo', 'run test', 'chat']],
   [{ type: 'net/optIn' }, 'optIn', []],
   [{ type: 'net/signIn', handle: '@neo', searchable: true, allowNudges: true }, 'signIn', ['@neo', true, true]],
   [{ type: 'net/claimHandle', handle: 'neo' }, 'claimHandle', ['neo']],

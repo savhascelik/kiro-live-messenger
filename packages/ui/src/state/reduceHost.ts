@@ -2,7 +2,7 @@ import type { ChatMsg, HostToWebview, UserPresence } from '@kiro-live-messenger/
 import { noticeText } from './notices';
 import { reduceUi } from './reduceUi';
 import { addToast, systemToast } from './toasts';
-import { MAX_DM_MESSAGES, MAX_SUMMARIES } from './types';
+import { FOCUS_SHIELD_GRACE_MS, MAX_DM_MESSAGES, MAX_SUMMARIES } from './types';
 import type { UiState } from './types';
 
 function cap<T>(list: T[], max: number): T[] {
@@ -31,7 +31,7 @@ function demoMode(state: UiState, demoActive: boolean): UiState {
     ...state,
     demoActive,
     net,
-    crew: { buddies: [], activity: { anyRunning: false, runningCount: 0 } },
+    crew: { buddies: [], activity: { anyRunning: false, windowRunning: false, runningCount: 0 }, chats: {} },
     summaries: [],
     toasts: [],
     finishedAt: null,
@@ -71,12 +71,28 @@ function applyHost(state: UiState, msg: HostToWebview, at: number): UiState {
     case 'settings':
       return demoMode({ ...state, settings: msg.settings }, msg.demoActive);
     case 'crew/snapshot':
-      return { ...state, crew: { buddies: msg.buddies, activity: msg.activity } };
+      return { ...state, crew: { ...state.crew, buddies: msg.buddies, activity: msg.activity } };
     case 'crew/event':
       return reduceCrewEvent(state, msg.event, at);
+    case 'crew/promptMessage': {
+      const entry = { from: msg.from, text: msg.text, role: msg.role, at: msg.at };
+      const chats = { ...state.crew.chats, [msg.buddyId]: cap([...(state.crew.chats[msg.buddyId] ?? []), entry], MAX_DM_MESSAGES) };
+      return { ...state, crew: { ...state.crew, chats } };
+    }
     case 'status': {
       const wipe = !msg.status.network.enabled || msg.status.effective === 'offline' || msg.status.network.connection === 'disabled';
-      return { ...state, status: msg.status, net: wipe && net.directory.length > 0 ? { ...net, directory: [] } : net };
+      const wasRunning = state.status?.windowRunning === true;
+      const unlockGraceUntil = msg.status.windowRunning
+        ? 0
+        : wasRunning
+          ? at + FOCUS_SHIELD_GRACE_MS
+          : state.unlockGraceUntil;
+      return {
+        ...state,
+        status: msg.status,
+        unlockGraceUntil,
+        net: wipe && net.directory.length > 0 ? { ...net, directory: [] } : net,
+      };
     }
     case 'net/contacts':
       return { ...state, net: { ...net, contacts: msg.contacts, requestsIn: msg.requestsIn, blocked: msg.blocked } };

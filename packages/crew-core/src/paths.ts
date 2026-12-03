@@ -6,6 +6,8 @@ export interface MessengerPaths {
   appDir: string;
   recorder: string;
   streamDir: string;
+  windowsDir: string;
+  inboxDir: string;
 }
 
 export function messengerPaths(homeDir: string): MessengerPaths {
@@ -18,5 +20,7 @@ export function messengerPaths(homeDir: string): MessengerPaths {
     appDir,
     recorder: path.join(appDir, 'recorder.mjs'),
     streamDir: path.join(appDir, 'stream'),
+    windowsDir: path.join(appDir, 'windows'),
+    inboxDir: path.join(appDir, 'inbox'),
   };
 }

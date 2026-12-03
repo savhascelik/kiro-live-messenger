@@ -1,5 +1,6 @@
 import { useApp } from './context';
 import { SummaryCardView } from '../components/crew/SummaryCardView';
+import { CrewChatView } from '../components/crew/CrewChatView';
 import { CrewList } from '../components/crew/CrewList';
 import { FinishedBanner } from '../components/crew/FinishedBanner';
 import { ContactsView } from '../components/net/ContactsView';
@@ -10,6 +11,7 @@ import { netGate } from '../state/selectors';
 
 export function CrewTab() {
   const { state, dispatch } = useApp();
+  if (state.view.crewChat !== null) return <CrewChatView buddyId={state.view.crewChat} />;
   return (
     <div>
       <SetupCard />

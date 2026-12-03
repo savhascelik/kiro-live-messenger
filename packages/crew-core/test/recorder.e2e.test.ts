@@ -66,6 +66,7 @@ describe('recorder bundle', () => {
     ['no trigger', [], payload, {}],
     ['unknown trigger', ['PreToolUse'], payload, {}],
     ['recorder off', ['PostToolUse'], payload, { KIRO_LIVE_MESSENGER_RECORDER_OFF: '1' }],
+    ['internal cli call', ['PostToolUse'], payload, { KIRO_LIVE_MESSENGER_INTERNAL: '1' }],
   ] as const)('%s writes nothing and exits 0', (_name, args, input, env) => {
     const { res, lines } = run([...args], input, { ...env });
     expect(res.status).toBe(0);

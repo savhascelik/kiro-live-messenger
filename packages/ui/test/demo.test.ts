@@ -74,7 +74,7 @@ describe('withDemo', () => {
 
   it('drops real crew snapshots while demo is active and forwards them otherwise', () => {
     const { port, got, clock } = setup();
-    const real: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'real' })], activity: { anyRunning: false, runningCount: 0 } };
+    const real: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'real' })], activity: { anyRunning: false, windowRunning: false, runningCount: 0 } };
     port.emit({ ...demoInit, demoActive: false });
     port.emit(real);
     expect(got).toContain(real);
@@ -99,7 +99,7 @@ describe('withDemo', () => {
 
   it('leaves no trace when demo turns off: timers stop and the real crew comes back', () => {
     const { port, got, clock } = setup();
-    const real: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'real' })], activity: { anyRunning: false, runningCount: 0 } };
+    const real: HostToWebview = { type: 'crew/snapshot', buddies: [buddy({ id: 'real' })], activity: { anyRunning: false, windowRunning: false, runningCount: 0 } };
     port.emit(demoInit);
     port.emit(real);
     clock.advance(9000);

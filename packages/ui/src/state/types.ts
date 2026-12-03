@@ -14,6 +14,10 @@ export type Tab = 'crew' | 'contacts';
 export type Surface = 'webview' | 'showcase';
 
 export type ToastKind = 'signedIn' | 'online' | 'finished' | 'message' | 'request' | 'nudge' | 'info';
+export type ToastTarget =
+  | { handle: string; view: 'chat' | 'request' }
+  | { buddyId: string; view: 'crew' };
+
 /** A classic slide-up system alert: `name` is bold, `text` is the line under it, `seed` picks the avatar. */
 export interface Toast {
   id: number;
@@ -21,14 +25,20 @@ export interface Toast {
   name: string;
   text: string;
   seed: string;
-  /** Clicking the card opens this contact's chat or pending request. */
-  open?: { handle: string; view: 'chat' | 'request' };
+  /** Clicking the card opens this contact's chat/request or a local Crew prompt chat. */
+  open?: ToastTarget;
   at: number;
 }
 export type ToastInput = Omit<Toast, 'id' | 'at'>;
 export interface Notice {
   text: string;
   level: 'info' | 'error';
+  at: number;
+}
+export interface CrewPromptMsg {
+  from: string;
+  text: string;
+  role: 'user' | 'assistant' | 'system';
   at: number;
 }
 export interface NetState {
@@ -48,11 +58,13 @@ export interface UiState {
   settings: UiSettings;
   demoActive: boolean;
   setup: SetupState | null;
-  crew: { buddies: CrewBuddyView[]; activity: CrewActivity };
+  crew: { buddies: CrewBuddyView[]; activity: CrewActivity; chats: Record<string, CrewPromptMsg[]> };
   status: StatusState | null;
+  /** Timestamp (ms) until which Auto-mode 1:1 chat stays unlocked after `windowRunning` stops. */
+  unlockGraceUntil: number;
   net: NetState;
   /** `highlight` marks a pending request opened from an alert. */
-  view: { tab: Tab; chat: string | null; highlight: string | null; menuOpen: boolean };
+  view: { tab: Tab; crewChat: string | null; chat: string | null; highlight: string | null; menuOpen: boolean };
   summaries: SummaryCard[];
   toasts: Toast[];
   notice: Notice | null;
@@ -62,6 +74,7 @@ export interface UiState {
 
 export type UiAction =
   | { type: 'tab'; tab: Tab }
+  | { type: 'openCrewChat'; buddyId: string | null }
   | { type: 'openChat'; chat: string | null }
   | { type: 'openContact'; handle: string; view: 'chat' | 'request' }
   | { type: 'menu'; open: boolean }
@@ -74,6 +87,7 @@ export type Action = { kind: 'host'; msg: HostToWebview; at: number } | { kind: 
 export const MAX_DM_MESSAGES = 100;
 export const MAX_SUMMARIES = 5;
 export const MAX_TOASTS = 3;
+export const FOCUS_SHIELD_GRACE_MS = 6000;
 
 export function initialState(surface: Surface): UiState {
   return {
@@ -84,8 +98,9 @@ export function initialState(surface: Surface): UiState {
     settings: { sound: true, notifyKiroFinished: true, demoMode: 'auto' },
     demoActive: false,
     setup: null,
-    crew: { buddies: [], activity: { anyRunning: false, runningCount: 0 } },
+    crew: { buddies: [], activity: { anyRunning: false, windowRunning: false, runningCount: 0 }, chats: {} },
     status: null,
+    unlockGraceUntil: 0,
     net: {
       contacts: [],
       directory: [],
@@ -95,7 +110,7 @@ export function initialState(surface: Surface): UiState {
       unread: {},
       search: { query: '', results: [] },
     },
-    view: { tab: 'crew', chat: null, highlight: null, menuOpen: false },
+    view: { tab: 'crew', crewChat: null, chat: null, highlight: null, menuOpen: false },
     summaries: [],
     toasts: [],
     notice: null,

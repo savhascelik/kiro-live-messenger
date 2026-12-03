@@ -31,6 +31,7 @@ export interface SummaryCard {
 
 export interface CrewActivity {
   anyRunning: boolean;
+  windowRunning: boolean;
   runningCount: number;
 }
 

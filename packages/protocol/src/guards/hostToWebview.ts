@@ -36,6 +36,7 @@ export function isHostToWebview(value: unknown): value is HostToWebview {
           isArrayOf(v['buddies'], isCrewBuddyView, 50) &&
           isObject(a) &&
           isBool(a['anyRunning']) &&
+          isBool(a['windowRunning']) &&
           typeof a['runningCount'] === 'number' &&
           Number.isInteger(a['runningCount']) &&
           a['runningCount'] >= 0
@@ -43,6 +44,15 @@ export function isHostToWebview(value: unknown): value is HostToWebview {
       }
       case 'crew/event':
         return isCrewUiEvent(v['event']);
+      case 'crew/promptMessage':
+        return (
+          isStr(v['buddyId'], 1, 300) &&
+          isStr(v['from'], 1, 80) &&
+          isStr(v['text'], 1, 8000) &&
+          isOneOf(v['role'], ['user', 'assistant', 'system'] as const) &&
+          typeof v['at'] === 'number' &&
+          Number.isFinite(v['at'])
+        );
       case 'status':
         return isStatusState(v['status']);
       case 'net/contacts':

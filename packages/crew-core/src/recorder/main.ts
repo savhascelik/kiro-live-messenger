@@ -5,7 +5,7 @@ import { appendRecord, buildRecord } from './record';
 import { readStdin } from './stdin';
 
 async function main(): Promise<void> {
-  if (process.env['KIRO_LIVE_MESSENGER_RECORDER_OFF'] === '1') return;
+  if (process.env['KIRO_LIVE_MESSENGER_RECORDER_OFF'] === '1' || process.env['KIRO_LIVE_MESSENGER_INTERNAL'] === '1') return;
   const at = Date.now();
   const trigger = HOOK_TRIGGERS.find((t) => t === process.argv[2]) as HookTrigger | undefined;
   if (!trigger) return;

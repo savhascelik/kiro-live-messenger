@@ -4,7 +4,7 @@ import type { DemoEngine } from './engine';
 
 type Listener = (msg: HostToWebview) => void;
 type Snapshot = { type: 'crew/snapshot'; buddies: CrewBuddyView[]; activity: CrewActivity };
-const EMPTY: Snapshot = { type: 'crew/snapshot', buddies: [], activity: { anyRunning: false, runningCount: 0 } };
+const EMPTY: Snapshot = { type: 'crew/snapshot', buddies: [], activity: { anyRunning: false, windowRunning: false, runningCount: 0 } };
 
 /**
  * Wraps a real port with the scripted Kiro Crew demo. Demo and live are mutually exclusive:

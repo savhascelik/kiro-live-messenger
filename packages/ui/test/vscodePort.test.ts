@@ -21,7 +21,7 @@ describe('createVsCodePort', () => {
     send({ type: 'crew/snapshot', buddies: 'x' });
     send('nonsense');
     expect(got).not.toHaveBeenCalled();
-    const valid = { type: 'crew/snapshot', buddies: [buddy()], activity: { anyRunning: false, runningCount: 0 } };
+    const valid = { type: 'crew/snapshot', buddies: [buddy()], activity: { anyRunning: false, windowRunning: false, runningCount: 0 } };
     send(valid);
     expect(got).toHaveBeenCalledWith(valid);
   });

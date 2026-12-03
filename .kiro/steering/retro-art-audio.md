@@ -20,7 +20,7 @@ inclusion: always
 
 ## Sounds (all short, peak gain at most 0.25)
 
-- Sign-in: warm 3-step glass electric-piano / celesta rising chordal flourish (`D5 587.33 Hz` at 0.00 s, `F#5 739.99 Hz` at 0.085 s, `A5 880 Hz` + shimmer `D6 1174.66 Hz` at 0.17 s; layered `triangle` body + soft `sine` harmonic overtone, `lowpassHz: 3200`, ~0.48 s decay).
-- Message: crisp 3-note woody-glass marimba triad (`B5 987.77 Hz` at 0.00 s, `F#5 739.99 Hz` at 0.075 s, `B5 987.77 Hz` at 0.15 s; layered `triangle` + octave `sine` ping, `lowpassHz: 3600`, ~0.28 s decay).
-- Nudge/buzz: double-burst physical window buzz/rattle (`0.00 s–0.22 s` and `0.26 s–0.52 s`): layered low buzz (`sawtooth` 68 Hz + `square` 102 Hz with `tremoloHz: 22`, `lowpassHz: 650`) plus crisp frame rattle (`noise`, `lowpassHz: 1500`, `tremoloHz: 25`) synced to the 600 ms shake.
-- Kiro finished: bright 4-note crystal arpeggio (`C5 523.25 Hz` -> `E5 659.25 Hz` -> `G5 783.99 Hz` -> `C6 1046.50 Hz`).
+- Sign-in: warm 3-step glass electric-piano / celesta rising chordal flourish (`D5 587.33 Hz` at 0.00 s, `F#5 739.99 Hz` at 0.085 s, `A5 880 Hz` + shimmer `D6 1174.66 Hz` at 0.17 s; layered `triangle` body + soft `sine` harmonic overtone, `hold: 0.05 s`, `lowpassHz: 3200`, ~0.48 s decay).
+- Message: crisp 3-note woody-glass marimba triad (`B5 987.77 Hz` at 0.00 s, `F#5 739.99 Hz` at 0.075 s, `B5 987.77 Hz` at 0.15 s; layered `triangle` + octave `sine` ping, `hold: 0.035 s`, `lowpassHz: 3600`, ~0.28 s decay).
+- Nudge/buzz: 11-hit rapid percussive desk-vibration/spring rattle (`0.00 s` to `0.45 s` at `i * 0.038 s`): each hit layers a pitch-sweeping mid-wood/spring body (`triangle` `365 -> 175 Hz` on even hits, `sawtooth` `320 -> 155 Hz` on odd hits, `dur: 0.034 s`, `hold: 0.018 s`, `lowpassHz: 1500`, `gain: 0.23`) plus a crisp frame-chatter transient (`noise`, `dur: 0.022 s`, `hold: 0.010 s`, `lowpassHz: 2800`, `gain: 0.14`).
+- Kiro finished: bright 4-note crystal arpeggio (`C5 523.25 Hz` -> `E5 659.25 Hz` -> `G5 783.99 Hz` -> `C6 1046.50 Hz`, sustained with `hold` before exponential decay).

@@ -22,8 +22,8 @@ function make(mode: StatusMode, over: { focused?: boolean; notify?: boolean } = 
   return { svc, bar, posts, showInfo, openPanel, onEffective, advance: (ms: number) => void (now += ms) };
 }
 
-const running = { anyRunning: true, runningCount: 1 };
-const idle = { anyRunning: false, runningCount: 0 };
+const running = { anyRunning: true, windowRunning: true, runningCount: 1 };
+const idle = { anyRunning: false, windowRunning: false, runningCount: 0 };
 
 describe('StatusService', () => {
   it('shows Busy at rest and Available while Kiro works in auto mode', () => {
@@ -79,6 +79,14 @@ describe('StatusService', () => {
     svc.setUnread(3);
     expect(bar.text).toBe('$(pass-filled) Available $(comment) 3');
     expect(bar.tooltip).toContain('Online');
-    expect(svc.state()).toMatchObject({ mode: 'online', effective: 'online' });
+    expect(svc.state()).toMatchObject({ mode: 'online', effective: 'online', windowRunning: false });
+  });
+
+  it('publishes status immediately when windowRunning flips even if anyRunning stays true', () => {
+    const { svc, posts } = make('auto');
+    svc.update({ anyRunning: true, windowRunning: false, runningCount: 1 });
+    posts.length = 0;
+    svc.update({ anyRunning: true, windowRunning: true, runningCount: 2 });
+    expect(posts).toContainEqual(expect.objectContaining({ type: 'status', status: expect.objectContaining({ windowRunning: true }) }));
   });
 });

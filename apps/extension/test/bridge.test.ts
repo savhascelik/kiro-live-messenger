@@ -8,7 +8,7 @@ const buddy = (msg: string) => ({
   typing: false, running: false, isSelf: true, workflowId: null, avatarSeed: 'a', lastEventAt: 1,
 });
 const snapshot = (msg: string): HostToWebview => ({
-  type: 'crew/snapshot', buddies: [buddy(msg)], activity: { anyRunning: false, runningCount: 0 },
+  type: 'crew/snapshot', buddies: [buddy(msg)], activity: { anyRunning: false, windowRunning: false, runningCount: 0 },
 });
 const notice: HostToWebview = { type: 'net/notice', level: 'info', code: 'delivered', retryAfterMs: null };
 
@@ -31,7 +31,7 @@ describe('PanelBridge', () => {
 
   it('queues events until ready, then replays state in order', () => {
     const { bridge, sent } = make();
-    bridge.post({ type: 'status', status: { mode: 'auto', effective: 'busy', anyRunning: false, network: {
+    bridge.post({ type: 'status', status: { mode: 'auto', effective: 'busy', anyRunning: false, windowRunning: false, network: {
       enabled: false, connection: 'disabled', handle: null, searchable: false, allowNudges: false,
       personalMessage: '', lastError: null } } });
     bridge.post(notice);

@@ -26,6 +26,7 @@ export function effectsFor(msg: HostToWebview, state: UiState, lastShakeAt: numb
     case 'net/presence':
       return systemToast(state, msg) ? sound('signIn') : [];
     case 'net/contactRequest':
+    case 'crew/promptMessage':
       return systemToast(state, msg) ? sound('message') : [];
     case 'net/nudge':
       return nudge();

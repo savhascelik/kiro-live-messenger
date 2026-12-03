@@ -27,11 +27,12 @@ export function msg(id: string, from: string, to: string, text = 'hi', at = 1): 
   return { id, from, to, text, at };
 }
 
-export function status(over: Partial<StatusState['network']> = {}, mode: StatusState['mode'] = 'auto'): StatusState {
+export function status(over: Partial<StatusState['network']> = {}, mode: StatusState['mode'] = 'auto', windowRunning = false): StatusState {
   return {
     mode,
     effective: 'online',
-    anyRunning: false,
+    anyRunning: windowRunning,
+    windowRunning,
     network: {
       enabled: true,
       connection: 'connected',

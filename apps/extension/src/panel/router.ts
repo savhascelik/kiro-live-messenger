@@ -3,6 +3,7 @@ import type { DemoMode, StatusMode, WebviewToHost } from '@kiro-live-messenger/p
 export interface Handlers {
   setup: { install(): void; update(): void; remove(): void };
   status: { setMode(mode: StatusMode): void };
+  crew: { sendPrompt(targetBuddyId: string, text: string, mode: 'chat' | 'cli'): void };
   net: {
     optIn(): void;
     signIn(handle: string, searchable: boolean, allowNudges: boolean): void;
@@ -27,7 +28,10 @@ export interface Handlers {
 export function routeWebviewMessage(msg: WebviewToHost, h: Handlers): void {
   switch (msg.type) {
     case 'ready':
+    case 'crew/simulatePrompt':
       return;
+    case 'crew/sendPrompt':
+      return h.crew.sendPrompt(msg.targetBuddyId, msg.text, msg.mode);
     case 'setup/install':
       return h.setup.install();
     case 'setup/update':
