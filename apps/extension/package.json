@@ -1,0 +1,21 @@
+{
+  "name": "@kiro-live-messenger/extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kiro-live-messenger/protocol": "1.0.0",
+    "@kiro-live-messenger/crew-core": "1.0.0",
+    "@kiro-live-messenger/net-client": "1.0.0",
+    "@kiro-live-messenger/ui": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.100.0"
+  }
+}

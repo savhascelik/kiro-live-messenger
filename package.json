@@ -1,0 +1,37 @@
+{
+  "name": "kiro-live-messenger-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "npm@11.0.0",
+  "engines": { "node": ">=22.12" },
+  "workspaces": [
+    "packages/protocol",
+    "packages/crew-core",
+    "packages/net-client",
+    "packages/ui",
+    "apps/showcase",
+    "apps/relay",
+    "apps/extension"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/protocol && npm run build -w packages/crew-core && npm run build -w packages/net-client && npm run build -w packages/ui && npm run build -w apps/showcase && npm run build -w apps/relay && npm run build -w apps/extension",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "audit": "node scripts/audit/run-audits.mjs",
+    "verify": "npm run typecheck && npm test && npm run audit && npm run build",
+    "docker:build": "docker build -f apps/relay/Dockerfile -t kiro-live-messenger-relay:1.0.0 .",
+    "package": "node scripts/release/package-vsix.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/node": "24.19.4",
+    "@vscode/vsce": "3.9.2",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

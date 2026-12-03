@@ -1,0 +1,20 @@
+{
+  "name": "@kiro-live-messenger/relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kiro-live-messenger/protocol": "1.0.0",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@kiro-live-messenger/net-client": "1.0.0",
+    "@types/ws": "8.18.2"
+  }
+}
