@@ -5,7 +5,7 @@ import { ConfigError, loadConfig } from '../src/config';
 describe('loadConfig', () => {
   it('uses defaults', () => {
     const c = loadConfig({});
-    expect(c).toMatchObject({ port: 8080, host: '0.0.0.0', trustProxy: false, logLevel: 'info' });
+    expect(c).toMatchObject({ port: 8080, host: '0.0.0.0', trustProxy: false, requireClientAgent: false, logLevel: 'info' });
     expect(c.showcaseDir).toBe(resolve('./public'));
     expect(c.allowedOrigins).toContain('https://livemessenger.flownie.com');
   });
@@ -14,8 +14,13 @@ describe('loadConfig', () => {
     expect(c).toMatchObject({ port: 0, host: '127.0.0.1', trustProxy: true, logLevel: 'warn', allowedOrigins: ['https://a.example', 'http://localhost:3000'] });
     expect(c.dataDir).toBe(resolve('x'));
   });
+  it('reads REQUIRE_CLIENT_AGENT as 0 or 1', () => {
+    expect(loadConfig({ REQUIRE_CLIENT_AGENT: '1' }).requireClientAgent).toBe(true);
+    expect(loadConfig({ REQUIRE_CLIENT_AGENT: '0' }).requireClientAgent).toBe(false);
+    expect(loadConfig({ REQUIRE_CLIENT_AGENT: '' }).requireClientAgent).toBe(false);
+  });
   it('rejects bad values with the variable name', () => {
-    const bad: Array<[string, string]> = [['PORT', '70000'], ['PORT', 'abc'], ['TRUST_PROXY', '2'], ['LOG_LEVEL', 'debug'], ['ALLOWED_ORIGINS', 'ftp://x'], ['ALLOWED_ORIGINS', 'https://a.example/path']];
+    const bad: Array<[string, string]> = [['PORT', '70000'], ['PORT', 'abc'], ['TRUST_PROXY', '2'], ['REQUIRE_CLIENT_AGENT', 'yes'], ['LOG_LEVEL', 'debug'], ['ALLOWED_ORIGINS', 'ftp://x'], ['ALLOWED_ORIGINS', 'https://a.example/path']];
     for (const [k, v] of bad) {
       expect(() => loadConfig({ [k]: v })).toThrow(ConfigError);
       expect(() => loadConfig({ [k]: v })).toThrow(`config error: ${k}`);

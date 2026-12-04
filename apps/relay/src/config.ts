@@ -7,6 +7,8 @@ export interface RelayConfig {
   dataDir: string;
   allowedOrigins: string[];
   trustProxy: boolean;
+  /** Refuse Origin-less `/ws` clients that are not the extension (`REQUIRE_CLIENT_AGENT=1`). */
+  requireClientAgent: boolean;
   logLevel: 'info' | 'warn' | 'error';
 }
 
@@ -30,6 +32,7 @@ export function defaultConfig(): RelayConfig {
     dataDir: resolve('./.data'),
     allowedOrigins: [...DEFAULT_ORIGINS],
     trustProxy: false,
+    requireClientAgent: false,
     logLevel: 'info',
   };
 }
@@ -56,6 +59,11 @@ export function loadConfig(env: Record<string, string | undefined>): RelayConfig
   if (proxy !== undefined) {
     if (proxy !== '0' && proxy !== '1') throw new ConfigError('TRUST_PROXY', 'must be 0 or 1');
     cfg.trustProxy = proxy === '1';
+  }
+  const agent = get('REQUIRE_CLIENT_AGENT');
+  if (agent !== undefined) {
+    if (agent !== '0' && agent !== '1') throw new ConfigError('REQUIRE_CLIENT_AGENT', 'must be 0 or 1');
+    cfg.requireClientAgent = agent === '1';
   }
   const level = get('LOG_LEVEL');
   if (level !== undefined) {

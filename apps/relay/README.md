@@ -22,7 +22,8 @@ Put it behind a TLS reverse proxy that forwards `wss://livemessenger.flownie.com
 | `SHOWCASE_DIR` | `./public` | Built showcase served for `GET`/`HEAD` |
 | `RELAY_DATA_DIR` | `./.data` | Holds `users.json` (handles, keys, prefs, contacts, blocks) |
 | `ALLOWED_ORIGINS` | `https://livemessenger.flownie.com,http://localhost:8080,http://127.0.0.1:8080` | Origins allowed to open `/ws`; also used for the CSP `connect-src` |
-| `TRUST_PROXY` | `0` | `1` reads the client IP from the rightmost `X-Forwarded-For` entry |
+| `TRUST_PROXY` | `0` | `1` reads the client IP from `CF-Connecting-IP` (Cloudflare), else the rightmost `X-Forwarded-For` entry |
+| `REQUIRE_CLIENT_AGENT` | `0` | `1` refuses `/ws` requests without an `Origin` unless the `User-Agent` starts with `kiro-live-messenger/` |
 | `LOG_LEVEL` | `info` | `info`, `warn` or `error` |
 
 An invalid value prints `config error: <VAR> <reason>` and exits with code 1.
@@ -31,7 +32,7 @@ An invalid value prints `config error: <VAR> <reason>` and exits with code 1.
 
 - `GET /healthz` returns `{"ok":true,"connections":<n>}`.
 - `GET /*` serves the showcase.
-- `/ws` is the WebSocket endpoint (frames up to 4 KB, at most 8 connections per IP).
+- `/ws` is the WebSocket endpoint (frames up to 4 KB, at most 24 connections per IP).
 
 ## Local development
 

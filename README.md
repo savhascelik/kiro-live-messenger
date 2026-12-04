@@ -19,7 +19,7 @@ The network is off by default. When enabled, only your @handle, public key, stat
 
 ## Install
 
-Download `kiro-live-messenger-1.0.0.vsix` and run "Extensions: Install from VSIX..." in Kiro.
+Install from Open VSX: https://open-vsx.org/extension/savhascelik/kiro-live-messenger (search "Kiro Live Messenger" in the Kiro Extensions view), or download `kiro-live-messenger-1.0.0.vsix` and run "Extensions: Install from VSIX..." in Kiro.
 
 ## Development
 

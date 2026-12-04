@@ -37,6 +37,7 @@ The relay is one Node process: `node:http` serves the static showcase and `/heal
 | `RELAY_DATA_DIR` | path, resolved, created if missing | `./.data` | fatal if it cannot be created |
 | `ALLOWED_ORIGINS` | comma list of `http(s)://host[:port]` | `https://livemessenger.flownie.com,http://localhost:8080,http://127.0.0.1:8080` | fatal |
 | `TRUST_PROXY` | `0` or `1` | `0` | fatal |
+| `REQUIRE_CLIENT_AGENT` | `0` or `1` | `0` | fatal |
 | `LOG_LEVEL` | `info`, `warn`, `error` | `info` | fatal |
 
 Paths are resolved with `path.resolve(value)`; never call `process.cwd()` explicitly (the `net-privacy` audit bans that identifier in net code). Fatal config errors print one line `config error: <VAR> <reason>` to stderr and exit 1 (the only place the relay exits on its own). With `TRUST_PROXY=1` the client IP is the first entry of `X-Forwarded-For`, otherwise `socket.remoteAddress`.

@@ -39,6 +39,7 @@ export async function startRelay(overrides: Partial<RelayConfig> = {}, deps: Rel
     {
       allowedOrigins: config.allowedOrigins,
       trustProxy: config.trustProxy,
+      requireClientAgent: config.requireClientAgent,
       connectRate: deps.connectRate,
       onSocket: (ws, ip) => {
         logger.log('info', 'conn_open', { ip: logger.ipHash(ip), n: hub.connectionCount() + 1 });
